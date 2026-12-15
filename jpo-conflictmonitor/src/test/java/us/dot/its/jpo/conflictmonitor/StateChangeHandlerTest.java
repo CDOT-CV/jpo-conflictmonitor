@@ -1,7 +1,7 @@
 package us.dot.its.jpo.conflictmonitor;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import org.apache.kafka.streams.KafkaStreams.State;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -68,7 +68,7 @@ public class StateChangeHandlerTest {
 
     @ParameterizedTest
     @MethodSource("getParams")
-    public void testOnChange(State oldState, State newState) throws JsonProcessingException {
+    public void testOnChange(State oldState, State newState) throws JacksonException {
         when(kafkaTemplate.send(eq(topic), eq(topology), anyString())).thenReturn(mockSendResult);
         // Only exercised when newState is ERROR; lenient to avoid unnecessary-stubbing failures for other parameters
         lenient().when(kafkaTemplate.send(eq(notificationTopic), anyString(), anyString())).thenReturn(mockSendResult);

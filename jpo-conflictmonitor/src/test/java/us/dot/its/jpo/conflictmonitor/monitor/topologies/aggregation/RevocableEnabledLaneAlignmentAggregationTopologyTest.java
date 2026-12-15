@@ -11,10 +11,6 @@ import us.dot.its.jpo.conflictmonitor.monitor.models.events.revocable_enabled_la
 import us.dot.its.jpo.conflictmonitor.monitor.models.events.revocable_enabled_lane_alignment.RevocableLaneTypeAttributes;
 import us.dot.its.jpo.conflictmonitor.monitor.serialization.JsonSerdes;
 import us.dot.its.jpo.geojsonconverter.partitioner.RsuIntersectionKey;
-import us.dot.its.jpo.ode.plugin.j2735.J2735BitString;
-import us.dot.its.jpo.ode.plugin.j2735.J2735LaneAttributesVehicle;
-import us.dot.its.jpo.ode.plugin.j2735.J2735LaneTypeAttributes;
-import us.dot.its.jpo.ode.plugin.j2735.J2735MovementPhaseState;
 
 import java.util.List;
 import java.util.Map;

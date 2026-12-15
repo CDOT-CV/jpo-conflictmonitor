@@ -1,88 +1,96 @@
 package us.dot.its.jpo.conflictmonitor.testutils;
 
-import java.math.BigDecimal;
 import java.util.Arrays;
 
-import us.dot.its.jpo.ode.plugin.j2735.J2735ConnectingLane;
-import us.dot.its.jpo.ode.plugin.j2735.J2735Connection;
-import us.dot.its.jpo.ode.plugin.j2735.J2735ConnectsToList;
-import us.dot.its.jpo.ode.plugin.j2735.J2735GenericLane;
-import us.dot.its.jpo.ode.plugin.j2735.J2735IntersectionGeometry;
-import us.dot.its.jpo.ode.plugin.j2735.J2735LaneList;
-import us.dot.its.jpo.ode.plugin.j2735.J2735NodeListXY;
-import us.dot.its.jpo.ode.plugin.j2735.J2735NodeOffsetPointXY;
-import us.dot.its.jpo.ode.plugin.j2735.J2735NodeXY;
-import us.dot.its.jpo.ode.plugin.j2735.J2735Node_XY;
-import us.dot.its.jpo.ode.plugin.j2735.OdePosition3D;
+import us.dot.its.jpo.asn.j2735.r2024.Common.Elevation;
+import us.dot.its.jpo.asn.j2735.r2024.Common.LaneID;
+import us.dot.its.jpo.asn.j2735.r2024.Common.Latitude;
+import us.dot.its.jpo.asn.j2735.r2024.Common.Longitude;
+import us.dot.its.jpo.asn.j2735.r2024.Common.NodeListXY;
+import us.dot.its.jpo.asn.j2735.r2024.Common.NodeOffsetPointXY;
+import us.dot.its.jpo.asn.j2735.r2024.Common.NodeSetXY;
+import us.dot.its.jpo.asn.j2735.r2024.Common.NodeXY;
+import us.dot.its.jpo.asn.j2735.r2024.Common.Node_XY_20b;
+import us.dot.its.jpo.asn.j2735.r2024.Common.Offset_B10;
+import us.dot.its.jpo.asn.j2735.r2024.Common.Position3D;
+import us.dot.its.jpo.asn.j2735.r2024.Common.SignalGroupID;
+import us.dot.its.jpo.asn.j2735.r2024.MapData.ConnectingLane;
+import us.dot.its.jpo.asn.j2735.r2024.MapData.Connection;
+import us.dot.its.jpo.asn.j2735.r2024.MapData.ConnectsToList;
+import us.dot.its.jpo.asn.j2735.r2024.MapData.GenericLane;
+import us.dot.its.jpo.asn.j2735.r2024.MapData.IntersectionGeometry;
+import us.dot.its.jpo.asn.j2735.r2024.MapData.LaneList;
 
 /**
  * Helper methods to generate lane test data.
  */
 public class LaneTestUtil {
 
-    public static J2735GenericLane getGenericLane(Integer laneId, double[][] offsets) {
-        var lane = new J2735GenericLane();
-        lane.setLaneID(laneId);
-        var nodeList = new J2735NodeListXY();
+    public static GenericLane getGenericLane(Integer laneId, double[][] offsets) {
+        var lane = new GenericLane();
+        if (laneId != null) {
+            lane.setLaneID(new LaneID(laneId));
+        }
+        var nodeList = new NodeListXY();
         lane.setNodeList(nodeList);
-        
-        J2735NodeXY[] nodes = new J2735NodeXY[offsets.length];
-        int index = 0;
+
+        var nodes = new NodeSetXY();
         for (double[] point : offsets) {
-            var node = new J2735NodeXY();
-            var delta = new J2735NodeOffsetPointXY();
-            var nodeXY = new J2735Node_XY();
-            nodeXY.setX(BigDecimal.valueOf(point[0]));
-            nodeXY.setY(BigDecimal.valueOf(point[1]));
-            delta.setNodeXY1(nodeXY);
+            var node = new NodeXY();
+            var delta = new NodeOffsetPointXY();
+            var nodeXY = new Node_XY_20b();
+            nodeXY.setX(new Offset_B10((long) point[0]));
+            nodeXY.setY(new Offset_B10((long) point[1]));
+            delta.setNode_XY1(nodeXY);
             node.setDelta(delta);
-            nodes[index] = node;
-            index +=1;
+            nodes.add(node);
         }
 
         nodeList.setNodes(nodes);
-        
+
         return lane;
     }
 
-    public static J2735GenericLane getGenericLane(Integer laneId, double[][] offsets, 
+    public static GenericLane getGenericLane(Integer laneId, double[][] offsets,
             Integer signalGroup, Integer[] connectsTo) {
 
         var lane = getGenericLane(laneId, offsets);
         if (connectsTo != null) {
-            var connectsToList = new J2735ConnectsToList();
+            var connectsToList = new ConnectsToList();
             for (Integer connectToLaneId : connectsTo) {
                 if (connectToLaneId == null) {
                     continue;
                 }
-                var connection = new J2735Connection();
-                connection.setSignalGroup(signalGroup);
-                var connectingLane = new J2735ConnectingLane();
-                connectingLane.setLane(connectToLaneId);
+                var connection = new Connection();
+                if (signalGroup != null) {
+                    connection.setSignalGroup(new SignalGroupID(signalGroup));
+                }
+                var connectingLane = new ConnectingLane();
+                connectingLane.setLane(new LaneID(connectToLaneId));
                 connection.setConnectingLane(connectingLane);
-                connectsToList.getConnectsTo().add(connection);
+                connectsToList.add(connection);
             }
             lane.setConnectsTo(connectsToList);
         }
         return lane;
     }
 
-    public static J2735IntersectionGeometry intersectionGeometry(
-            OdePosition3D refPoint, J2735GenericLane... lanes) {
-        var intersectionGeometry = new J2735IntersectionGeometry();
+    public static IntersectionGeometry intersectionGeometry(
+            Position3D refPoint, GenericLane... lanes) {
+        var intersectionGeometry = new IntersectionGeometry();
         intersectionGeometry.setRefPoint(refPoint);
-        var laneList = new J2735LaneList();
+        var laneList = new LaneList();
         intersectionGeometry.setLaneSet(laneList);
-        laneList.getLaneSet().addAll(Arrays.asList(lanes));
+        laneList.addAll(Arrays.asList(lanes));
         return intersectionGeometry;
     }
 
-    public static OdePosition3D getRefPoint(double lon, double lat, double alt) {
-        var refPoint = new OdePosition3D();
-        refPoint.setLatitude(BigDecimal.valueOf(lat));
-        refPoint.setLongitude(BigDecimal.valueOf(lon));
-        refPoint.setElevation(BigDecimal.valueOf(alt));
+    public static Position3D getRefPoint(double lon, double lat, double alt) {
+        var refPoint = new Position3D();
+        refPoint.setLat(new Latitude(Math.round(lat * 1e7)));
+        refPoint.setLong_(new Longitude(Math.round(lon * 1e7)));
+        refPoint.setElevation(new Elevation(Math.round(alt * 10)));
         return refPoint;
     }
-    
+
 }

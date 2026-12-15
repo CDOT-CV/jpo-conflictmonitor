@@ -6,7 +6,6 @@ import org.apache.kafka.streams.TestOutputTopic;
 import org.apache.kafka.streams.Topology;
 import org.apache.kafka.streams.TopologyTestDriver;
 import org.junit.jupiter.api.Test;
-import org.testng.collections.Lists;
 import us.dot.its.jpo.conflictmonitor.monitor.models.notifications.TimeChangeDetailsNotification;
 import us.dot.its.jpo.conflictmonitor.monitor.serialization.JsonSerdes;
 import us.dot.its.jpo.conflictmonitor.monitor.algorithms.time_change_details.spat.SpatTimeChangeDetailsParameters;
@@ -21,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 
@@ -148,9 +148,9 @@ public class SpatTimeChangeDetailsTopologyTest {
         timing1.setMinEndTime(zdt(minEndTime));
         event1.setTiming(timing1);
 
-        state1.setStateTimeSpeed(Lists.newArrayList(event1));
+        state1.setStateTimeSpeed(new ArrayList<>(List.of(event1)));
 
-        spat1.setStates(Lists.newArrayList(state1));
+        spat1.setStates(new ArrayList<>(List.of(state1)));
 
         return spat1;
     }

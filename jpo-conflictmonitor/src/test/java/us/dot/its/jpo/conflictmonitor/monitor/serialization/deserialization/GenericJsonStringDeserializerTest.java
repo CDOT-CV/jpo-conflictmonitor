@@ -1,8 +1,8 @@
 package us.dot.its.jpo.conflictmonitor.monitor.serialization.deserialization;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.module.SimpleModule;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.module.SimpleModule;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -25,14 +25,13 @@ public class GenericJsonStringDeserializerTest
         log.info("testDeserialize: {}", configString);
         GenericJsonStringDeserializer<DefaultConfig<?>> deserializer
                 = new GenericJsonStringDeserializer<>(DefaultConfig.class);
-        var mapper = new ObjectMapper();
         var module = new SimpleModule();
         module.addDeserializer(DefaultConfig.class, deserializer);
-        mapper.registerModule(module);
+        var mapper = JsonMapper.builder().addModule(module).build();
         DefaultConfig<?> config = null;
         try {
             config = mapper.readValue(configString, DefaultConfig.class);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new RuntimeException(e);
         }
         assertThat(config, notNullValue());
