@@ -3,7 +3,7 @@ package us.dot.its.jpo.conflictmonitor.monitor.models.metrics;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonSubTypes.Type;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
-import com.fasterxml.jackson.core.JsonProcessingException;
+import tools.jackson.core.JacksonException;
 import lombok.Data;
 import lombok.Generated;
 import lombok.extern.slf4j.Slf4j;
@@ -45,7 +45,7 @@ public abstract class Metrics<TKey> {
     public String toString() {
         try {
             return DateJsonMapper.getInstance().writeValueAsString(this);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             log.error("Exception serializing {} Metrics to JSON", name, e);
         }
         return "";

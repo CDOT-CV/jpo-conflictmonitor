@@ -1,6 +1,6 @@
 package us.dot.its.jpo.conflictmonitor.monitor.topologies.config;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
+import tools.jackson.core.JacksonException;
 import com.google.common.collect.ArrayListMultimap;
 import com.google.common.collect.Multimap;
 import com.google.common.collect.Multimaps;
@@ -94,7 +94,7 @@ public class ConfigTopology
         String valueString = null;
         try {
             valueString = mapper.writeValueAsString(value);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new RuntimeException(e);
         }
         kafkaTemplate.send(parameters.getDefaultTopicName(), value.getKey(), valueString);
@@ -151,8 +151,8 @@ public class ConfigTopology
             String valueString = null;
             try {
                 valueString = mapper.writeValueAsString(value);
-            } catch (JsonProcessingException e) {
-                result.setMessage(String.format("JsonProcessingException: %s", e.getMessage()));
+            } catch (JacksonException e) {
+                result.setMessage(String.format("JacksonException: %s", e.getMessage()));
                 result.setResult(ConfigUpdateResult.Result.ERROR);
                 throw new ConfigException(result, e);
             }
@@ -248,8 +248,8 @@ public class ConfigTopology
             try {
                 keyString = mapper.writeValueAsString(value.intersectionKey());
                 valueString = mapper.writeValueAsString(value);
-            } catch (JsonProcessingException e) {
-                result.setMessage(String.format("JsonProcessingException: %s", e.getMessage()));
+            } catch (JacksonException e) {
+                result.setMessage(String.format("JacksonException: %s", e.getMessage()));
                 result.setResult(ConfigUpdateResult.Result.ERROR);
                 throw new ConfigException(result, e);
             }
@@ -288,8 +288,8 @@ public class ConfigTopology
             String keyString = null;
             try {
                 keyString = mapper.writeValueAsString(configKey);
-            } catch (JsonProcessingException e) {
-                result.setMessage(String.format("JsonProcessingException: %s", e.getMessage()));
+            } catch (JacksonException e) {
+                result.setMessage(String.format("JacksonException: %s", e.getMessage()));
                 result.setResult(ConfigUpdateResult.Result.ERROR);
                 throw new ConfigException(result, e);
             }

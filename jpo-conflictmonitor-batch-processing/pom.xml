@@ -50,7 +50,7 @@
             </exclusions>
         </dependency>
         <dependency>
-            <groupId>com.neaeracconsulting</groupId>
+            <groupId>com.neaeraconsulting</groupId>
             <artifactId>jpo-geojsonconverter</artifactId>
             <version>4.0.0-alpha2</version>
             <exclusions>

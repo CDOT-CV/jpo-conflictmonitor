@@ -1,9 +1,9 @@
 package us.dot.its.jpo.conflictmonitor.monitor.utils;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.builder.*;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ObjectNode;
 import us.dot.its.jpo.geojsonconverter.pojos.geojson.Point;
 import us.dot.its.jpo.geojsonconverter.pojos.geojson.rtcm.DecodedRTCMmessage;
 import us.dot.its.jpo.geojsonconverter.pojos.geojson.rtcm.ProcessedRTCM;
@@ -111,9 +111,7 @@ public class RtcmUtils {
                     final JsonNode decodedB = messageB.getDecodedMessage();
                     if (messageA.getDecodedMessage() instanceof ObjectNode objA
                             && messageB.getDecodedMessage() instanceof ObjectNode objB) {
-                        var fieldNameIterator = objA.fieldNames();
-                        while (fieldNameIterator.hasNext()) {
-                            final var fieldName = fieldNameIterator.next();
+                        for (final String fieldName : objA.propertyNames()) {
                             final JsonNode aValue = objA.get(fieldName);
                             final JsonNode bValue = objB.get(fieldName);
                             rtcmDiffBuilder.append("message-" + i + "-" + fieldName, aValue, bValue);

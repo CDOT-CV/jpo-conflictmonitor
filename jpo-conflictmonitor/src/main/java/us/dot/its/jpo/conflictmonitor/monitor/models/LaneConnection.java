@@ -10,19 +10,20 @@ import org.locationtech.jts.geom.GeometryFactory;
 import org.locationtech.jts.geom.LineString;
 import org.locationtech.jts.geom.impl.PackedCoordinateSequence;
 
+import us.dot.its.jpo.asn.j2735.r2024.Common.NodeOffsetPointXY;
+import us.dot.its.jpo.asn.j2735.r2024.Common.NodeSetXY;
+import us.dot.its.jpo.asn.j2735.r2024.Common.NodeXY;
+import us.dot.its.jpo.asn.j2735.r2024.MapData.GenericLane;
 import us.dot.its.jpo.conflictmonitor.monitor.utils.CoordinateConversion;
-import us.dot.its.jpo.ode.plugin.j2735.J2735GenericLane;
-import us.dot.its.jpo.ode.plugin.j2735.J2735NodeOffsetPointXY;
-import us.dot.its.jpo.ode.plugin.j2735.J2735NodeXY;
-import us.dot.its.jpo.ode.plugin.j2735.J2735Node_XY;
+
 import us.dot.its.jpo.ode.plugin.j2735.OdePosition3D;
 
 public class LaneConnection {
 
     private OdePosition3D referencePoint;
 
-    private J2735GenericLane ingress;
-    private J2735GenericLane egress;
+    private GenericLane ingress;
+    private GenericLane egress;
 
     private LineString ingressPath;
     private LineString connectingPath;
@@ -39,11 +40,11 @@ public class LaneConnection {
         interpolationPoints = DEFAULT_INTERPOLATION_POINTS;
     }
 
-    public LaneConnection(OdePosition3D referencePoint, J2735GenericLane ingress, J2735GenericLane egress, int signalGroup) {
+    public LaneConnection(OdePosition3D referencePoint, GenericLane ingress, GenericLane egress, int signalGroup) {
         this(referencePoint, ingress, egress, signalGroup, DEFAULT_INTERPOLATION_POINTS);
     }
 
-    public LaneConnection(OdePosition3D referencePoint, J2735GenericLane ingress, J2735GenericLane egress, int signalGroup, int interpolationPoints) {
+    public LaneConnection(OdePosition3D referencePoint, GenericLane ingress, GenericLane egress, int signalGroup, int interpolationPoints) {
         this.referencePoint = referencePoint;
         this.ingress = ingress;
         this.egress = egress;
@@ -195,22 +196,23 @@ public class LaneConnection {
 
     }
 
-    public LineString laneToLineString(J2735GenericLane lane) {
-        J2735NodeXY[] nodes = lane.getNodeList().getNodes();
+    public LineString laneToLineString(GenericLane lane) {
+        NodeSetXY nodes = lane.getNodeList().getNodes();
 
-        Coordinate[] coordList = new Coordinate[nodes.length];
-        for (int i = 0; i < nodes.length; i++) {
-            if (nodes[i].getDelta().getNodeLatLon() != null) {
+        Coordinate[] coordList = new Coordinate[nodes.size()];
+        for (int i = 0; i < nodes.size(); i++) {
+            NodeXY node = nodes.get(i);
+            if (node.getDelta().getNode_LatLon() != null) {
                 System.out.println("Reference Point Moved");
             }
-            J2735NodeOffsetPointXY nodeOffset = nodes[i].getDelta();
-            J2735Node_XY nodeXY = getNodeXY(nodeOffset);
-            if (nodeXY == null) {
+            NodeOffsetPointXY nodeOffset = node.getDelta();
+            Coordinate offset = getNodeXY(nodeOffset);
+            if (offset == null) {
                 continue;
             }
 
-            double offsetX = nodeXY.getX().doubleValue();
-            double offsetY = nodeXY.getY().doubleValue();
+            double offsetX = offset.getX();
+            double offsetY = offset.getY();
 
             if (i >= 1) {
                 coordList[i] = new Coordinate(coordList[i - 1].getX() + offsetX, coordList[i - 1].getY() + offsetY);
@@ -223,19 +225,27 @@ public class LaneConnection {
         return new LineString(sequence, geometryFactory);
     }
 
-    public J2735Node_XY getNodeXY(J2735NodeOffsetPointXY nodeOffset) {
-        if (nodeOffset.getNodeXY1() != null) {
-            return nodeOffset.getNodeXY1();
-        } else if (nodeOffset.getNodeXY2() != null) {
-            return nodeOffset.getNodeXY2();
-        } else if (nodeOffset.getNodeXY3() != null) {
-            return nodeOffset.getNodeXY3();
-        } else if (nodeOffset.getNodeXY4() != null) {
-            return nodeOffset.getNodeXY4();
-        } else if (nodeOffset.getNodeXY5() != null) {
-            return nodeOffset.getNodeXY5();
-        } else if (nodeOffset.getNodeXY6() != null) {
-            return nodeOffset.getNodeXY6();
+    // Returns the X/Y offset (in cm) from whichever node-XY choice is populated,
+    // or null if the node is not an XY offset (e.g. node-LatLon or regional).
+    public Coordinate getNodeXY(NodeOffsetPointXY nodeOffset) {
+        if (nodeOffset.getNode_XY1() != null) {
+            var n = nodeOffset.getNode_XY1();
+            return new Coordinate(n.getX().getValue(), n.getY().getValue());
+        } else if (nodeOffset.getNode_XY2() != null) {
+            var n = nodeOffset.getNode_XY2();
+            return new Coordinate(n.getX().getValue(), n.getY().getValue());
+        } else if (nodeOffset.getNode_XY3() != null) {
+            var n = nodeOffset.getNode_XY3();
+            return new Coordinate(n.getX().getValue(), n.getY().getValue());
+        } else if (nodeOffset.getNode_XY4() != null) {
+            var n = nodeOffset.getNode_XY4();
+            return new Coordinate(n.getX().getValue(), n.getY().getValue());
+        } else if (nodeOffset.getNode_XY5() != null) {
+            var n = nodeOffset.getNode_XY5();
+            return new Coordinate(n.getX().getValue(), n.getY().getValue());
+        } else if (nodeOffset.getNode_XY6() != null) {
+            var n = nodeOffset.getNode_XY6();
+            return new Coordinate(n.getX().getValue(), n.getY().getValue());
         } else {
             return null;
         }
@@ -271,19 +281,19 @@ public class LaneConnection {
         }
     }
 
-    public J2735GenericLane getIngress() {
+    public GenericLane getIngress() {
         return ingress;
     }
 
-    public void setIngress(J2735GenericLane ingress) {
+    public void setIngress(GenericLane ingress) {
         this.ingress = ingress;
     }
 
-    public J2735GenericLane getEgress() {
+    public GenericLane getEgress() {
         return egress;
     }
 
-    public void setEgress(J2735GenericLane egress) {
+    public void setEgress(GenericLane egress) {
         this.egress = egress;
     }
 
