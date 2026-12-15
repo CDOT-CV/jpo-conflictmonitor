@@ -1,4 +1,5 @@
-FROM maven:3.8-eclipse-temurin-21-alpine AS builder
+# Base images are pinned by digest for reproducible builds; update the digests deliberately
+FROM maven:3.8-eclipse-temurin-21-alpine@sha256:babbaf465f5d70a5d9a8503a9e8593ad704494173e1917246718e76329e6cdda AS builder
 
 WORKDIR /home
 
@@ -22,7 +23,7 @@ RUN mvn -s settings.xml dependency:resolve
 COPY ./jpo-conflictmonitor/src ./src
 RUN mvn -s settings.xml install -DskipTests
 
-FROM amazoncorretto:21-al2
+FROM amazoncorretto:21-al2023@sha256:3fccf113e37b732aac4f3e9b150eee18619c306da3204114edfa0e663e3a2fa1
 
 WORKDIR /home
 
@@ -34,8 +35,12 @@ COPY --from=builder /home/jpo-conflictmonitor/target/jpo-conflictmonitor.jar /ho
 
 # Use jemalloc for RocksDB per Confluent recommendation:
 # https://docs.confluent.io/platform/current/streams/developer-guide/memory-mgmt.html#rocksdb
-RUN amazon-linux-extras install -y epel && \
-     yum install -y jemalloc-devel
+# Packages come from a pinned Amazon Linux 2023 release, so builds are reproducible.
+# Bump AL2023_RELEASE deliberately to pick up OS security fixes.
+ARG AL2023_RELEASE=2023.12.20261211
+RUN dnf upgrade -y --releasever=${AL2023_RELEASE} && \
+     dnf install -y --releasever=${AL2023_RELEASE} jemalloc-devel && \
+     dnf clean all
 ENV LD_PRELOAD="/usr/lib64/libjemalloc.so"
 
 # Entrypoint for prod: JMX not exposed.
