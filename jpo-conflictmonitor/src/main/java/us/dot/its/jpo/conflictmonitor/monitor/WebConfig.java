@@ -29,7 +29,9 @@ public class WebConfig implements WebMvcConfigurer {
                 .disable(SerializationFeature.FAIL_ON_EMPTY_BEANS)
                 .changeDefaultPropertyInclusion(incl -> incl.withValueInclusion(JsonInclude.Include.NON_NULL))
                 .build();
-        builder.withStringConverter(new StringHttpMessageConverter())  // Allow text/plain responses
+        // Spring registers the default converters (incl. XML/YAML) before calling this; accept only text and JSON
+        builder.disableDefaults()
+                .withStringConverter(new StringHttpMessageConverter())  // Allow text/plain responses
                 .withJsonConverter(new JacksonJsonHttpMessageConverter(mapper));
     }
 }
