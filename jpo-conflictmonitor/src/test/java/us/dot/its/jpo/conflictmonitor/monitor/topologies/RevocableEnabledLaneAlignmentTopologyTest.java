@@ -1,7 +1,7 @@
 package us.dot.its.jpo.conflictmonitor.monitor.topologies;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.streams.KeyValue;
 import org.apache.kafka.streams.StreamsBuilder;
@@ -42,7 +42,7 @@ import static org.hamcrest.Matchers.hasSize;
 @Slf4j
 public class RevocableEnabledLaneAlignmentTopologyTest {
 
-    static Stream<Arguments> getParameters() throws JsonProcessingException {
+    static Stream<Arguments> getParameters() throws JacksonException {
         var params = new ArrayList<Arguments>();
         params.add(params("RevocableLanes_ProcessedSpat_non_revocable_enabled.json", true));
         params.add(params("RevocableLanes_ProcessedSpat_non_existent_enabled.json", true));
@@ -52,7 +52,7 @@ public class RevocableEnabledLaneAlignmentTopologyTest {
     }
 
     private static Arguments params(final String spatResourceName, final boolean expectEvent)
-            throws JsonProcessingException {
+            throws JacksonException {
         return Arguments.of(getSpatMap(spatResourceName), expectEvent);
     }
 
@@ -69,7 +69,7 @@ public class RevocableEnabledLaneAlignmentTopologyTest {
 
     @ParameterizedTest
     @MethodSource("getParameters")
-    public void testRevocableEnabledLaneAlignmentTopology(SpatMap spatMap, boolean expectEvent) throws JsonProcessingException {
+    public void testRevocableEnabledLaneAlignmentTopology(SpatMap spatMap, boolean expectEvent) throws JacksonException {
 
         Topology topology = createTopology();
 
@@ -143,20 +143,20 @@ public class RevocableEnabledLaneAlignmentTopologyTest {
     }
 
 
-    private static SpatMap getSpatMap(final String spatResourceName) throws JsonProcessingException {
+    private static SpatMap getSpatMap(final String spatResourceName) throws JacksonException {
         return new SpatMap(getProcessedSpat(spatResourceName), getProcessedMap());
     }
 
     private static final String RESOURCE_PATH = "/us/dot/its/jpo/conflictmonitor/monitor/topologies/";
 
-    private static ProcessedSpat getProcessedSpat(final String spatResourceName) throws JsonProcessingException {
+    private static ProcessedSpat getProcessedSpat(final String spatResourceName) throws JacksonException {
         String spatStr = ResourceUtils.loadResource(RESOURCE_PATH + spatResourceName);
         ObjectMapper mapper = DateJsonMapper.getInstance();
         return mapper.readValue(spatStr, ProcessedSpat.class);
     }
 
     @SuppressWarnings({"unchecked"})
-    private static ProcessedMap<LineString> getProcessedMap() throws JsonProcessingException {
+    private static ProcessedMap<LineString> getProcessedMap() throws JacksonException {
         String mapStr = ResourceUtils.loadResource(RESOURCE_PATH + "RevocableLanes_ProcessedMap.json");
         ObjectMapper mapper = DateJsonMapper.getInstance();
         return (ProcessedMap<LineString>)mapper.readValue(mapStr, ProcessedMap.class);

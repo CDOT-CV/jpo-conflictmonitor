@@ -1,8 +1,8 @@
 package us.dot.its.jpo.conflictmonitor.monitor.serialization.deserialization;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.module.SimpleModule;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.module.SimpleModule;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.Test;
 import us.dot.its.jpo.conflictmonitor.monitor.models.config.IntersectionConfig;
@@ -16,14 +16,13 @@ public class GenericJsonStringDeserializer_ConcurrentPermissiveTest
     public void testDeserialize_ConcurrentPermissive() {
         log.info("testDeserialize: {}", configString);
         var deserializer = new GenericJsonStringDeserializer<IntersectionConfig<?>>(IntersectionConfig.class);
-        var mapper = new ObjectMapper();
         var module = new SimpleModule();
         module.addDeserializer(IntersectionConfig.class, deserializer);
-        mapper.registerModule(module);
+        var mapper = JsonMapper.builder().addModule(module).build();
         IntersectionConfig<?> config = null;
         try {
             config = mapper.readValue(configString, IntersectionConfig.class);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new RuntimeException(e);
         }
 

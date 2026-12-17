@@ -5,7 +5,8 @@ import java.io.IOException;
 import java.time.Duration;
 import java.time.Instant;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,7 +14,7 @@ import org.springframework.kafka.config.KafkaListenerEndpointRegistry;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 import org.springframework.stereotype.Component;
 
-import com.fasterxml.jackson.databind.MappingIterator;
+import tools.jackson.databind.MappingIterator;
 
 import us.dot.its.jpo.ode.messagesender.scriptrunner.DateJsonMapper;
 
@@ -177,7 +178,7 @@ public class HexLogRunner {
                 }
                 sendHexItemImmediately(hex, msgId, startTime, timeOffset, dockerHostIp);
             }
-        } catch (IOException e) {
+        } catch (JacksonException e) {
             logger.error("Exception reading from files", e);
         }
 

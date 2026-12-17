@@ -1,6 +1,6 @@
 package us.dot.its.jpo.conflictmonitor.monitor.models.config;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
+import tools.jackson.core.JacksonException;
 import lombok.Getter;
 import lombok.Setter;
 import org.apache.commons.lang3.ObjectUtils;
@@ -78,7 +78,7 @@ public class IntersectionConfigKey
         var mapper = DateJsonMapper.getInstance();
         try {
             return mapper.writeValueAsString(this);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             logger.error("Error converting IntersectionConfigKey to JSON", e);
             return "";
         }

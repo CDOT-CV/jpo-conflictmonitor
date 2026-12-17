@@ -1,15 +1,22 @@
 package us.dot.its.jpo.conflictmonitor.monitor.serialization.deserialization;
 
 import lombok.extern.slf4j.Slf4j;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import tools.jackson.core.JacksonException;
 import us.dot.its.jpo.conflictmonitor.monitor.models.config.DefaultConfig;
 import us.dot.its.jpo.conflictmonitor.monitor.models.config.UnitsEnum;
 import us.dot.its.jpo.conflictmonitor.monitor.models.config.UpdateType;
 
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.instanceOf;
 import static org.hamcrest.Matchers.notNullValue;
+import static org.hamcrest.Matchers.nullValue;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 @Slf4j
 public class GenericJsonDeserializerTest extends BaseGenericJsonDeserializerTest {
@@ -30,6 +37,51 @@ public class GenericJsonDeserializerTest extends BaseGenericJsonDeserializerTest
             assertThat("category", config.getCategory(), equalTo("category"));
             assertThat("updateType", config.getUpdateType(), equalTo(UpdateType.INTERSECTION));
             assertThat("key", config.getKey(), equalTo("key"));
+        }
+    }
+
+    @Test
+    public void testDeserialize_UnknownType() {
+        final String configString = getConfig(10, "no.such.Class");
+        try (GenericJsonDeserializer<DefaultConfig<?>> deserializer = new GenericJsonDeserializer<>(DefaultConfig.class)) {
+            var ex = assertThrows(RuntimeException.class, () -> deserializer.deserialize("test", configString.getBytes()));
+            assertThat("cause", ex.getCause(), instanceOf(ClassNotFoundException.class));
+            assertThat("message", ex.getMessage(), containsString("topic test"));
+        }
+    }
+
+    @Test
+    public void testDeserialize_MalformedJson() {
+        final String configString = "{ \"type\": ";
+        try (GenericJsonDeserializer<DefaultConfig<?>> deserializer = new GenericJsonDeserializer<>(DefaultConfig.class)) {
+            var ex = assertThrows(RuntimeException.class, () -> deserializer.deserialize("test", configString.getBytes()));
+            assertThat("cause", ex.getCause(), instanceOf(JacksonException.class));
+        }
+    }
+
+    @Test
+    public void testDeserialize_NoType() {
+        final String configString = "{ \"key\": \"key\" }";
+        try (GenericJsonDeserializer<DefaultConfig<?>> deserializer = new GenericJsonDeserializer<>(DefaultConfig.class)) {
+            assertThat(deserializer.deserialize("test", configString.getBytes()), nullValue());
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "", "   " })
+    public void testDeserialize_EmptyInput(String configString) {
+        // Empty content must not deserialize to null, which would be a tombstone
+        try (GenericJsonDeserializer<DefaultConfig<?>> deserializer = new GenericJsonDeserializer<>(DefaultConfig.class)) {
+            var ex = assertThrows(RuntimeException.class, () -> deserializer.deserialize("test", configString.getBytes()));
+            assertThat("message", ex.getMessage(), containsString("No content"));
+        }
+    }
+
+    @Test
+    public void testDeserialize_NullData() {
+        // Null data is a tombstone and passes through as null
+        try (GenericJsonDeserializer<DefaultConfig<?>> deserializer = new GenericJsonDeserializer<>(DefaultConfig.class)) {
+            assertThat(deserializer.deserialize("test", null), nullValue());
         }
     }
 

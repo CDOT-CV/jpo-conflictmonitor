@@ -14,7 +14,10 @@ import org.junit.jupiter.api.Test;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.instanceOf;
+import static org.hamcrest.Matchers.startsWith;
 
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.*;
 import static us.dot.its.jpo.conflictmonitor.testutils.ConfigTestUtils.*;
@@ -23,6 +26,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.kafka.core.KafkaTemplate;
+import tools.jackson.core.JacksonException;
 import us.dot.its.jpo.conflictmonitor.monitor.algorithms.config.ConfigUpdateResult;
 import us.dot.its.jpo.conflictmonitor.monitor.models.config.*;
 import us.dot.its.jpo.conflictmonitor.monitor.serialization.JsonSerdes;
@@ -299,5 +303,109 @@ public class ConfigTopologyTest {
         configTopology.setStreams(streams);
         var result = configTopology.mapDefaultConfigs();
         assertThat(result.keySet(), hasSize(1));
+    }
+
+    @Test
+    public void testUpdateDefaultConfig_SerializationError() {
+        var configTopology = new ConfigTopology();
+        configTopology.setParameters(ConfigTestUtils.getParameters());
+        configTopology.setStreams(mock(KafkaStreams.class));
+        configTopology.setKafkaTemplate(mockKafkaTemplate);
+        var defaultConfig = ConfigTestUtils.getDefaultConfig(new UnserializableValue(), UnserializableValue.class.getName());
+
+        var ex = assertThrows(RuntimeException.class, () -> configTopology.updateDefaultConfig(defaultConfig));
+        assertThat("cause", ex.getCause(), instanceOf(JacksonException.class));
+        verify(mockKafkaTemplate, never()).send(anyString(), anyString(), anyString());
+    }
+
+    @Test
+    public void testUpdateCustomConfig_SerializationError() {
+        var configTopology = new ConfigTopology();
+        configTopology.setParameters(ConfigTestUtils.getParameters());
+        var streams = mock(KafkaStreams.class);
+        when(streams.store(any())).thenReturn(defaultStore);
+        final DefaultConfig defaultConfig = ConfigTestUtils.getDefaultConfig(
+                defaultValue, UnserializableValue.class.getName());
+        when(defaultStore.get(anyString())).thenReturn(defaultConfig);
+        configTopology.setStreams(streams);
+        configTopology.setKafkaTemplate(mockKafkaTemplate);
+        var customConfig = ConfigTestUtils.getDefaultConfig(new UnserializableValue(), UnserializableValue.class.getName());
+
+        var ex = assertThrows(ConfigException.class, () -> configTopology.updateCustomConfig(customConfig));
+        assertSerializationError(ex);
+        verify(mockKafkaTemplate, never()).send(anyString(), anyString(), anyString());
+    }
+
+    @Test
+    public void testUpdateIntersectionConfig_SerializationError() {
+        var configTopology = new ConfigTopology();
+        configTopology.setParameters(ConfigTestUtils.getParameters());
+        var streams = mock(KafkaStreams.class);
+        configTopology.setStreams(streams);
+        configTopology.setKafkaTemplate(mockKafkaTemplate);
+
+        when(streams.store(any())).thenReturn(defaultStore, intersectionStore);
+        final DefaultConfig defaultConfig = ConfigTestUtils.getDefaultConfig(
+                defaultValue, UnserializableValue.class.getName());
+        when(defaultStore.get(anyString())).thenReturn(defaultConfig);
+        when(intersectionStore.all()).thenReturn(intersectionIterator);
+        when(intersectionIterator.hasNext()).thenReturn(false);
+        var intersectionConfig = ConfigTestUtils.getIntersectionConfig(new UnserializableValue(), UnserializableValue.class.getName());
+
+        var ex = assertThrows(ConfigException.class, () -> configTopology.updateIntersectionConfig(intersectionConfig));
+        assertSerializationError(ex);
+        verify(mockKafkaTemplate, never()).send(anyString(), anyString(), anyString());
+    }
+
+    @Test
+    public void testDeleteIntersectionConfig() throws Exception {
+        var configTopology = new ConfigTopology();
+        configTopology.setParameters(ConfigTestUtils.getParameters());
+        configTopology.setStreams(mock(KafkaStreams.class));
+        configTopology.setKafkaTemplate(mockKafkaTemplate);
+        var configKey = new IntersectionConfigKey(regionId, intersectionId, key);
+
+        var result = configTopology.deleteIntersectionConfig(configKey);
+        assertThat(result.getResult(), equalTo(ConfigUpdateResult.Result.REMOVED));
+        // A null value deletes the key from the intersection config table
+        verify(mockKafkaTemplate).send(eq(intersectionTableName), anyString(), isNull());
+    }
+
+    @Test
+    public void testDeleteIntersectionConfig_SerializationError() {
+        var configTopology = new ConfigTopology();
+        configTopology.setParameters(ConfigTestUtils.getParameters());
+        configTopology.setStreams(mock(KafkaStreams.class));
+        configTopology.setKafkaTemplate(mockKafkaTemplate);
+        var configKey = new UnserializableIntersectionConfigKey();
+
+        var ex = assertThrows(ConfigException.class, () -> configTopology.deleteIntersectionConfig(configKey));
+        assertSerializationError(ex);
+        verify(mockKafkaTemplate, never()).send(anyString(), anyString(), any());
+    }
+
+    private void assertSerializationError(ConfigException ex) {
+        assertThat("cause", ex.getCause(), instanceOf(JacksonException.class));
+        assertThat("result", ex.getResult().getResult(), equalTo(ConfigUpdateResult.Result.ERROR));
+        assertThat("message", ex.getResult().getMessage(), startsWith("JacksonException:"));
+    }
+
+    /**
+     * A config value that can't be serialized to JSON.
+     */
+    public static class UnserializableValue {
+        public String getValue() {
+            throw new IllegalStateException("Can't serialize UnserializableValue");
+        }
+    }
+
+    /**
+     * An intersection config key that can't be serialized to JSON.
+     */
+    public static class UnserializableIntersectionConfigKey extends IntersectionConfigKey {
+        @Override
+        public String getKey() {
+            throw new IllegalStateException("Can't serialize UnserializableIntersectionConfigKey");
+        }
     }
 }
