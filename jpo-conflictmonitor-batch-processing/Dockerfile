@@ -1,6 +1,7 @@
 # ---- Build stage ----
-# Base images are pinned by digest for reproducible builds; update the digests deliberately
-FROM eclipse-temurin:21-jdk@sha256:a23dfdaf46f0fed2a5332565fe504fc02cfe0149ca68f6a58722ab96020cf68d AS build
+# Base image tags pin the non-breaking version line (Java 21, Ubuntu 26.04 "resolute") so
+# rebuilds pick up Java updates and security fixes without breaking upgrades.
+FROM eclipse-temurin:21-jdk-resolute AS build
 WORKDIR /home
 
 ARG MAVEN_GITHUB_TOKEN_NAME
@@ -25,14 +26,12 @@ RUN ./mvnw -s settings.xml dependency:go-offline -B
 RUN ./mvnw -s settings.xml package -DskipTests -B
 
 # ---- Runtime stage ----
-FROM eclipse-temurin:21-jre@sha256:29a28010cbba870b62ada5c495c258393aef8476c9ba886059de4901024bbd6b
+FROM eclipse-temurin:21-jre-resolute
 WORKDIR /home
 
-# OS security updates come from a pinned Ubuntu archive snapshot, so builds are reproducible.
-# Bump UBUNTU_SNAPSHOT deliberately to pick up newer fixes.
-ARG UBUNTU_SNAPSHOT=20261214T000000Z
-RUN apt-get update --snapshot ${UBUNTU_SNAPSHOT} && \
-    apt-get upgrade -y --snapshot ${UBUNTU_SNAPSHOT} && \
+# Apply OS security updates released since the base image was built.
+RUN apt-get update && \
+    apt-get upgrade -y && \
     rm -rf /var/lib/apt/lists/*
 
 COPY --from=build /home/target/jpo-conflictmonitor-batch-processing-*.jar jpo-conflictmonitor-batch-processing.jar
