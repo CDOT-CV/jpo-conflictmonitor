@@ -95,11 +95,12 @@ public class MapIntersection {
     /**
      * Converts a J2735 Position3D (lat/lon in 1/10 microdegrees, elevation in decimeters)
      * to an OdePosition3D (degrees and meters).  Unavailable or missing components become null.
+     * Package-private for unit testing.
      *
      * @param pos the J2735 reference point
      * @return the equivalent OdePosition3D, or null if pos is null
      */
-    private static OdePosition3D toOdePosition3D(Position3D pos) {
+    static OdePosition3D toOdePosition3D(Position3D pos) {
         if (pos == null) {
             return null;
         }
