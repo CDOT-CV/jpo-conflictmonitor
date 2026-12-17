@@ -33,6 +33,13 @@ public class GenericJsonDeserializer<T> implements Deserializer<T> {
        }
        try {
             JsonNode node = mapper.readTree(data);
+            if (node.isMissingNode()) {
+                // readTree returns a MissingNode for empty content.  Fail rather than returning null,
+                // which Kafka Streams would treat as a tombstone.
+                String errMsg = String.format("Exception deserializing for topic %s: No content", topic);
+                logger.error(errMsg);
+                throw new RuntimeException(errMsg);
+            }
             if (node.has("type")) {
                 String type = node.get("type").asString();
                 Class<?> nestedClass = Class.forName(type);

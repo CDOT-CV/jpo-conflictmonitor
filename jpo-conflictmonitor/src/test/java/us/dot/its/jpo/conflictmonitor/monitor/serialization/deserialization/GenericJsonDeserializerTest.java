@@ -4,6 +4,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import tools.jackson.core.JacksonException;
 import us.dot.its.jpo.conflictmonitor.monitor.models.config.DefaultConfig;
 import us.dot.its.jpo.conflictmonitor.monitor.models.config.UnitsEnum;
@@ -63,6 +64,24 @@ public class GenericJsonDeserializerTest extends BaseGenericJsonDeserializerTest
         final String configString = "{ \"key\": \"key\" }";
         try (GenericJsonDeserializer<DefaultConfig<?>> deserializer = new GenericJsonDeserializer<>(DefaultConfig.class)) {
             assertThat(deserializer.deserialize("test", configString.getBytes()), nullValue());
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "", "   " })
+    public void testDeserialize_EmptyInput(String configString) {
+        // Empty content must not deserialize to null, which would be a tombstone
+        try (GenericJsonDeserializer<DefaultConfig<?>> deserializer = new GenericJsonDeserializer<>(DefaultConfig.class)) {
+            var ex = assertThrows(RuntimeException.class, () -> deserializer.deserialize("test", configString.getBytes()));
+            assertThat("message", ex.getMessage(), containsString("No content"));
+        }
+    }
+
+    @Test
+    public void testDeserialize_NullData() {
+        // Null data is a tombstone and passes through as null
+        try (GenericJsonDeserializer<DefaultConfig<?>> deserializer = new GenericJsonDeserializer<>(DefaultConfig.class)) {
+            assertThat(deserializer.deserialize("test", null), nullValue());
         }
     }
 
