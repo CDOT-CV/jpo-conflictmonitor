@@ -1,9 +1,11 @@
 package us.dot.its.jpo.conflictmonitor.monitor.serialization.deserialization;
 
 import tools.jackson.core.JacksonException;
+import tools.jackson.databind.DatabindException;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.module.SimpleModule;
 import lombok.extern.slf4j.Slf4j;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import us.dot.its.jpo.conflictmonitor.monitor.models.config.DefaultConfig;
@@ -11,8 +13,11 @@ import us.dot.its.jpo.conflictmonitor.monitor.models.config.UnitsEnum;
 import us.dot.its.jpo.conflictmonitor.monitor.models.config.UpdateType;
 
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.instanceOf;
 import static org.hamcrest.Matchers.notNullValue;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 @Slf4j
 public class GenericJsonStringDeserializerTest
@@ -42,5 +47,18 @@ public class GenericJsonStringDeserializerTest
         assertThat("category", config.getCategory(), equalTo("category"));
         assertThat("updateType", config.getUpdateType(), equalTo(UpdateType.INTERSECTION));
         assertThat("key", config.getKey(), equalTo("key"));
+    }
+
+    @Test
+    public void testDeserialize_UnknownType() {
+        GenericJsonStringDeserializer<DefaultConfig<?>> deserializer
+                = new GenericJsonStringDeserializer<>(DefaultConfig.class);
+        var module = new SimpleModule();
+        module.addDeserializer(DefaultConfig.class, deserializer);
+        var mapper = JsonMapper.builder().addModule(module).build();
+        final String configString = getConfig(10, "no.such.Class");
+        var ex = assertThrows(DatabindException.class, () -> mapper.readValue(configString, DefaultConfig.class));
+        assertThat("message", ex.getMessage(), containsString("Class not found for type: no.such.Class"));
+        assertThat("cause", ex.getCause(), instanceOf(ClassNotFoundException.class));
     }
 }
