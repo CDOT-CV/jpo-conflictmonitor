@@ -1,10 +1,16 @@
 package us.dot.its.jpo.conflictmonitor.monitor.models;
 
+import java.math.BigDecimal;
+
 import org.junit.jupiter.api.Test;
 
 import static us.dot.its.jpo.conflictmonitor.testutils.LaneTestUtil.*;
+import us.dot.its.jpo.asn.j2735.r2024.Common.Elevation;
+import us.dot.its.jpo.asn.j2735.r2024.Common.Latitude;
+import us.dot.its.jpo.asn.j2735.r2024.Common.Longitude;
 import us.dot.its.jpo.asn.j2735.r2024.Common.Position3D;
 import us.dot.its.jpo.asn.j2735.r2024.MapData.IntersectionGeometry;
+import us.dot.its.jpo.ode.plugin.j2735.OdePosition3D;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
@@ -104,5 +110,47 @@ public class MapIntersectionTest {
         MapIntersection intersection = new MapIntersection(intersectionGeom);
         assertThat(intersection, notNullValue());
         assertThat(intersection.getLaneConnections(), hasSize(equalTo(0)));
+    }
+
+    @Test
+    public void testToOdePosition3D() {
+        // Lat/lon in 1/10 microdegrees, elevation in decimeters
+        var pos = new Position3D();
+        pos.setLat(new Latitude(397000000L));
+        pos.setLong_(new Longitude(-1049000000L));
+        pos.setElevation(new Elevation(16090L));
+        OdePosition3D result = MapIntersection.toOdePosition3D(pos);
+        assertThat(result, notNullValue());
+        assertThat("latitude", result.getLatitude(), equalTo(new BigDecimal("39.7000000")));
+        assertThat("longitude", result.getLongitude(), equalTo(new BigDecimal("-104.9000000")));
+        assertThat("elevation", result.getElevation(), equalTo(new BigDecimal("1609.0")));
+    }
+
+    @Test
+    public void testToOdePosition3D_Null() {
+        assertThat(MapIntersection.toOdePosition3D(null), nullValue());
+    }
+
+    @Test
+    public void testToOdePosition3D_Unavailable() {
+        // J2735 "unavailable" sentinel values
+        var pos = new Position3D();
+        pos.setLat(new Latitude(900000001L));
+        pos.setLong_(new Longitude(1800000001L));
+        pos.setElevation(new Elevation(-4096L));
+        OdePosition3D result = MapIntersection.toOdePosition3D(pos);
+        assertThat(result, notNullValue());
+        assertThat("latitude", result.getLatitude(), nullValue());
+        assertThat("longitude", result.getLongitude(), nullValue());
+        assertThat("elevation", result.getElevation(), nullValue());
+    }
+
+    @Test
+    public void testToOdePosition3D_MissingComponents() {
+        OdePosition3D result = MapIntersection.toOdePosition3D(new Position3D());
+        assertThat(result, notNullValue());
+        assertThat("latitude", result.getLatitude(), nullValue());
+        assertThat("longitude", result.getLongitude(), nullValue());
+        assertThat("elevation", result.getElevation(), nullValue());
     }
 }
