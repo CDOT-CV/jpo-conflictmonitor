@@ -1,5 +1,7 @@
 # ---- Build stage ----
-FROM eclipse-temurin:21-jdk AS build
+# Base image tags pin the non-breaking version line (Java 21, Ubuntu 26.04 "resolute") so
+# rebuilds pick up Java updates and security fixes without breaking upgrades.
+FROM eclipse-temurin:21-jdk-resolute AS build
 WORKDIR /home
 
 ARG MAVEN_GITHUB_TOKEN_NAME
@@ -24,8 +26,13 @@ RUN ./mvnw -s settings.xml dependency:go-offline -B
 RUN ./mvnw -s settings.xml package -DskipTests -B
 
 # ---- Runtime stage ----
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:21-jre-resolute
 WORKDIR /home
+
+# Apply OS security updates released since the base image was built.
+RUN apt-get update && \
+    apt-get upgrade -y && \
+    rm -rf /var/lib/apt/lists/*
 
 COPY --from=build /home/target/jpo-conflictmonitor-batch-processing-*.jar jpo-conflictmonitor-batch-processing.jar
 
