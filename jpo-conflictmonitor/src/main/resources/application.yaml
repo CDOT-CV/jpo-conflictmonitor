@@ -21,8 +21,8 @@ streams-config-replication-factor: ${CM_STREAMS_CONFIG_REPLICATION_FACTOR:1}
 # 1 default, all recommended for robustness in prod
 # May use 0 or 1 for dev
 streams-config-acks: ${CM_STREAMS_CONFIG_ACKS:1}
-# Default 10 threads to match Connect default
-streams-config-num-stream-threads: ${CM_STREAMS_CONFIG_NUM_STREAM_THREADS:10}
+# Stream workers per standalone topology in this process.
+streams-config-num-stream-threads: ${CM_STREAMS_CONFIG_NUM_STREAM_THREADS:1}
 streams-config-cache-max-bytes-buffering: ${CM_STREAMS_CONFIG_CACHE_MAX_BYTES_BUFFERING:1048576}
 streams-config-commit-interval-ms: ${CM_STREAMS_CONFIG_COMMIT_INTERVAL_MS:100}
 streams-config-compression-type: ${CM_STREAMS_CONFIG_COMPRESSION_TYPE:zstd}
@@ -32,49 +32,6 @@ streams-config-linger-ms: ${CM_STREAMS_CONFIG_LINGER_MS:50}
 # Producer batch size.  Default 16384
 streams-config-batch-size: ${CM_STREAMS_CONFIG_BATCH_SIZE:16384}
 streams-config-topology-optimization: ${CM_STREAMS_CONFIG_TOPOLOGY_OPTIMIZATION:all}
-
-# Topology-specific streams configs
-streams.config:
-  topologies:
-    - topology: config
-      threads: 2
-    - topology: notification
-      threads: 8
-    - topology: mapValidation
-      threads: 10
-    - topology: spatValidation
-      threads: 10
-    - topology: rtcmValidation
-      threads: 10
-    - topology: spatTimeChangeDetails
-      threads: 20
-    - topology: mapSpatAlignment
-      threads: 80
-    - topology: bsmEvent
-      threads: 10
-    - topology: intersectionEvent
-      threads: 40
-    - topology: stopLinePassageAssessment
-      threads: 20
-    - topology: stopLineStopAssessment
-      threads: 20
-    - topology: laneDirectionOfTravelAssessment
-      threads: 20
-    - topology: connectionOfTravelAssessment
-      threads: 20
-    - topology: mapMessageCountProgression
-      threads: 10
-    - topology: spatMessageCountProgression
-      threads: 10
-    - topology: bsmMessageCountProgression
-      threads: 10
-    - topology: rtcmMessageCountProgression
-      threads: 10
-    - topology: priorityPreemptionRequest
-      threads: 70
-    - topology: event
-      threads: 10
-
 
 kafkaStateChangeEventTopic: topic.CmKafkaStateChangeEvents
 appHealthNotificationTopic: topic.CmAppHealthNotifications

@@ -18,7 +18,11 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
 import static us.dot.its.jpo.conflictmonitor.monitor.algorithms.validation.ValidationConstants.*;
 
-@SpringBootTest
+@SpringBootTest(properties = {
+        "CM_STREAMS_CONFIG_NUM_STREAM_THREADS=4",
+        "streams.config.topologies[0].topology=mapValidation",
+        "streams.config.topologies[0].threads=1"
+})
 @ActiveProfiles("test")
 @EmbeddedKafka(partitions = 1, brokerProperties = { "listeners=PLAINTEXT://localhost:9092", "port=9092"})
 @DirtiesContext
@@ -90,6 +94,15 @@ public class ConflictMonitorPropertiesTest {
         assertThat(streamProps, notNullValue());
         assertThat(streamProps.getProperty(StreamsConfig.APPLICATION_ID_CONFIG), equalTo(streamName));
         assertThat(streamProps.getProperty(StreamsConfig.BOOTSTRAP_SERVERS_CONFIG), notNullValue());
+    }
+
+    @Test
+    public void testStreamThreadDefaultsAndTopologyOverride() {
+        var alignment = properties.createStreamProperties("mapSpatAlignment");
+        var validation = properties.createStreamProperties("mapValidation");
+
+        assertThat(alignment.get(StreamsConfig.NUM_STREAM_THREADS_CONFIG), equalTo(4));
+        assertThat(validation.get(StreamsConfig.NUM_STREAM_THREADS_CONFIG), equalTo(1));
     }
 
     @Test

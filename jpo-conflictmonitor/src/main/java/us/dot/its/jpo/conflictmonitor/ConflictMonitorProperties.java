@@ -1132,12 +1132,9 @@ public class ConflictMonitorProperties implements EnvironmentAware  {
          if (numThreads != null && numThreads > 0) {
             logger.info("Using {} threads for {} topology", numThreads, name);
             streamProps.put(StreamsConfig.NUM_STREAM_THREADS_CONFIG, numThreads);
-         } else {
-            logger.warn("Number of threads for {} topology is not configured or the configured value is not a positive integer," +
-                    " using default: {}", name, streamsConfigNumStreamThreads);
+         } else if (numThreads != null) {
+            logger.warn("Thread count for {} must be positive, using default: {}", name, streamsConfigNumStreamThreads);
          }
-      } else {
-         logger.warn("Thread configuration is missing for {}, using default: {}", name, streamsConfigNumStreamThreads);
       }
 
       streamProps.put(StreamsConfig.REPLICATION_FACTOR_CONFIG, streamsConfigReplicationFactor);

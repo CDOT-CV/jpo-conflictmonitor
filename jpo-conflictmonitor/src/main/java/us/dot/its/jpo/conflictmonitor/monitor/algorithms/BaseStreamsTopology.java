@@ -3,6 +3,7 @@ package us.dot.its.jpo.conflictmonitor.monitor.algorithms;
 import lombok.Getter;
 import lombok.Setter;
 import org.apache.kafka.streams.KafkaStreams;
+import org.apache.kafka.streams.StreamsConfig;
 import org.apache.kafka.streams.Topology;
 import org.apache.kafka.streams.errors.StreamsUncaughtExceptionHandler;
 import org.slf4j.Logger;
@@ -43,7 +44,8 @@ public abstract class BaseStreamsTopology<TParams> {
 
     public void start() {
         validate();
-        getLogger().info("Starting {}.", this.getClass().getSimpleName());
+        getLogger().info("Starting {} with {} stream workers.", this.getClass().getSimpleName(),
+                streamsProperties.get(StreamsConfig.NUM_STREAM_THREADS_CONFIG));
         topology = buildTopology();
         streams = createKafkaStreams();
         if (exceptionHandler != null) streams.setUncaughtExceptionHandler(exceptionHandler);
