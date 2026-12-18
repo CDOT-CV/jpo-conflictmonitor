@@ -79,6 +79,14 @@ The JPO-ConflictMonitor is a micro service that runs as an independent applicati
 
 ### Tips and Advice
 
+`CM_STREAMS_CONFIG_NUM_STREAM_THREADS` sets the number of stream workers per standalone topology per process.
+The application defaults to one. For two replicas consuming an eight-partition source, four workers per replica
+give that topology eight worker slots across the deployment. Kafka Streams assigns tasks across those workers.
+Workers can run multiple tasks, and repartition stages can add tasks.
+Set a topology-specific override with `streams.config.topologies` in Spring configuration when measured load
+warrants it. Each entry contains the topology's application ID in `topology` and a positive count in `threads`.
+The override takes precedence over the environment setting.
+
 Read the following guides to familiarize yourself with ConflictMonitors's Docker and the ODE managed Kafka modules. The `jpo-utils` repository is referenced as a submodule and handles managing the base application that the conflict monitor relies on such as kafka, kafka-connect, and MongoDB.
 
 - [Docker README](docker.md)
