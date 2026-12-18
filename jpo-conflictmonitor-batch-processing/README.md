@@ -221,10 +221,8 @@ docker compose -f docker-compose-batch.yml up --build -d
 ```
 
 This brings up MongoDB (via the `jpo-utils` compose include) and the batch processing
-service. It requires the same GitHub Maven credentials
-(`MAVEN_GITHUB_TOKEN_NAME`/`MAVEN_GITHUB_TOKEN`/`MAVEN_GITHUB_ORG`) as the root project, to
-pull the `jpo-geojsonconverter` dependency, plus `CM_ATSPM_CLIENT_BASE_URL`,
-`CM_ATSPM_CLIENT_USERNAME` and `CM_ATSPM_CLIENT_PASSWORD` for the ATSPM API. See
+service. It requires `CM_ATSPM_CLIENT_BASE_URL`, `CM_ATSPM_CLIENT_USERNAME` and
+`CM_ATSPM_CLIENT_PASSWORD` for the ATSPM API. See
 `sample.env` (copy/merge into the root `.env`) and
 `jpo-conflictmonitor-batch-processing/sample.env`.
 
