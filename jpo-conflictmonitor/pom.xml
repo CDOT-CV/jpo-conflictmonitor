@@ -13,7 +13,7 @@
        that has literal coordinates.  See "Maven Central" in the README -->
   <groupId>${publish.groupId}</groupId>
   <artifactId>jpo-conflictmonitor</artifactId>
-  <version>4.0.0-alpha3</version>
+  <version>4.0.0-alpha3-SNAPSHOT</version>
   <packaging>jar</packaging>
   <name>jpo-conflictmonitor</name>
   <description>Detects Intersection Message Conflicts from messages passed by the ODE</description>
