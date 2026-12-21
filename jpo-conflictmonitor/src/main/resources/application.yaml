@@ -23,6 +23,7 @@ streams-config-replication-factor: ${CM_STREAMS_CONFIG_REPLICATION_FACTOR:1}
 streams-config-acks: ${CM_STREAMS_CONFIG_ACKS:1}
 # Stream workers per standalone topology in this process.
 streams-config-num-stream-threads: ${CM_STREAMS_CONFIG_NUM_STREAM_THREADS:1}
+streams-config-cleanup-on-stop: ${CM_STREAMS_CONFIG_CLEANUP_ON_STOP:false}
 streams-config-cache-max-bytes-buffering: ${CM_STREAMS_CONFIG_CACHE_MAX_BYTES_BUFFERING:1048576}
 streams-config-commit-interval-ms: ${CM_STREAMS_CONFIG_COMMIT_INTERVAL_MS:100}
 streams-config-compression-type: ${CM_STREAMS_CONFIG_COMPRESSION_TYPE:zstd}

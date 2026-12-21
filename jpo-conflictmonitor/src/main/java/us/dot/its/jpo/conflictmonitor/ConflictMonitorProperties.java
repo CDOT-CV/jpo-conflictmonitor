@@ -43,6 +43,7 @@ import org.springframework.core.env.Environment;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.AccessLevel;
+import us.dot.its.jpo.conflictmonitor.monitor.algorithms.BaseStreamsTopology;
 import us.dot.its.jpo.conflictmonitor.monitor.algorithms.aggregation.AggregationParameters;
 import us.dot.its.jpo.conflictmonitor.monitor.algorithms.aggregation.EventAlgorithmMap;
 import us.dot.its.jpo.conflictmonitor.monitor.algorithms.aggregation.bsm_message_count_progression.BsmMessageCountProgressionAggregationAlgorithmFactory;
@@ -1088,6 +1089,7 @@ public class ConflictMonitorProperties implements EnvironmentAware  {
    private int streamsConfigReplicationFactor;
    private String streamsConfigAcks;
    private int streamsConfigNumStreamThreads;
+   private boolean streamsConfigCleanupOnStop;
    private long streamsConfigCacheMaxBytesBuffering;
    private int streamsConfigCommitIntervalMs;
    private String streamsConfigCompressionType;
@@ -1118,6 +1120,7 @@ public class ConflictMonitorProperties implements EnvironmentAware  {
             AlwaysContinueProductionExceptionHandler.class.getName());
 
       streamProps.put(StreamsConfig.NUM_STREAM_THREADS_CONFIG, streamsConfigNumStreamThreads);
+      streamProps.put(BaseStreamsTopology.CLEANUP_ON_STOP_CONFIG, streamsConfigCleanupOnStop);
 
       var topologies = topologyStreamsConfig != null ? topologyStreamsConfig.getTopologies() : null;
       if (topologies != null && !topologies.isEmpty()) {
@@ -1162,7 +1165,10 @@ public class ConflictMonitorProperties implements EnvironmentAware  {
       streamProps.put(StreamsConfig.DEFAULT_KEY_SERDE_CLASS_CONFIG, Serdes.String().getClass().getName());
 
       // Configure the state store location
-      if (SystemUtils.IS_OS_LINUX) {
+      String stateDirectory = getProperty("CM_STREAMS_CONFIG_STATE_DIR", "");
+      if (!stateDirectory.isBlank()) {
+         streamProps.put(StreamsConfig.STATE_DIR_CONFIG, stateDirectory);
+      } else if (SystemUtils.IS_OS_LINUX) {
          streamProps.put(StreamsConfig.STATE_DIR_CONFIG, "/var/lib/ode/kafka-streams");
       } else if (SystemUtils.IS_OS_WINDOWS) {
          streamProps.put(StreamsConfig.STATE_DIR_CONFIG, "C:/temp/ode");

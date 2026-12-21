@@ -87,6 +87,11 @@ Set a topology-specific override with `streams.config.topologies` in Spring conf
 warrants it. Each entry contains the topology's application ID in `topology` and a positive count in `threads`.
 The override takes precedence over the environment setting.
 
+`CM_STREAMS_CONFIG_STATE_DIR` sets the Kafka Streams state directory. Use a separate writable directory for
+each instance. Routine shutdown preserves local state so a restarted instance can reuse it.
+Set `CM_STREAMS_CONFIG_CLEANUP_ON_STOP=true` for disposable instances that should delete their local
+Kafka Streams state on graceful shutdown. The next start may need to restore state from Kafka.
+
 Read the following guides to familiarize yourself with ConflictMonitors's Docker and the ODE managed Kafka modules. The `jpo-utils` repository is referenced as a submodule and handles managing the base application that the conflict monitor relies on such as kafka, kafka-connect, and MongoDB.
 
 - [Docker README](docker.md)

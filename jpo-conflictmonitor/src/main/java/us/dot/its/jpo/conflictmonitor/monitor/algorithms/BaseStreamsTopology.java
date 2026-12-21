@@ -17,6 +17,8 @@ import java.util.Properties;
  */
 public abstract class BaseStreamsTopology<TParams> {
 
+    public static final String CLEANUP_ON_STOP_CONFIG = "conflictmonitor.cleanup.on.stop";
+
     protected abstract Logger getLogger();
 
     @Getter
@@ -77,16 +79,22 @@ public abstract class BaseStreamsTopology<TParams> {
      * @return {@link KafkaStreams}
      */
     protected KafkaStreams createKafkaStreams() {
-        return new KafkaStreams(getTopology(), getStreamsProperties());
+        Properties kafkaProperties = (Properties) streamsProperties.clone();
+        kafkaProperties.remove(CLEANUP_ON_STOP_CONFIG);
+        return new KafkaStreams(getTopology(), kafkaProperties);
     }
 
 
     public void stop() {
         getLogger().info("Stopping {}.", this.getClass().getSimpleName());
         if (streams != null) {
-            streams.close();
-            streams.cleanUp();
+            KafkaStreams stoppedStreams = streams;
+            stoppedStreams.close();
             streams = null;
+            if (streamsProperties != null && Boolean.TRUE.equals(streamsProperties.get(CLEANUP_ON_STOP_CONFIG))) {
+                getLogger().info("Deleting local Kafka Streams state for {}.", this.getClass().getSimpleName());
+                stoppedStreams.cleanUp();
+            }
         }
         getLogger().info("Stopped {}.", this.getClass().getSimpleName());
     }
