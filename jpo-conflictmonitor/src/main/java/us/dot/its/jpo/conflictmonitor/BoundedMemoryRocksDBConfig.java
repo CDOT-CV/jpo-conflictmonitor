@@ -40,6 +40,9 @@ import java.util.Map;
  *
  *     <dt>ROCKSDB_MEMTABLE_SIZE</dt>
  *     <dd>{@link org.rocksdb.Options#writeBufferSize()}, Default 64MB</dd>
+ *
+ *     <dt>ROCKSDB_MAX_MANIFEST_FILE_SIZE</dt>
+ *     <dd>Optional manifest rotation threshold in bytes. If unset, RocksDB uses its default.</dd>
  * </dl>
  */
 @Slf4j
@@ -57,6 +60,8 @@ public class BoundedMemoryRocksDBConfig implements RocksDBConfigSetter {
 
     // WriteBufferSize: Default 64MB
     private final static long MEMTABLE_SIZE;
+    private static final String MAX_MANIFEST_FILE_SIZE_ENV = "ROCKSDB_MAX_MANIFEST_FILE_SIZE";
+    private static final long MAX_MANIFEST_FILE_SIZE;
 
     private final static long KB = 1024L;
     private final static long MB = KB * KB;
@@ -71,6 +76,12 @@ public class BoundedMemoryRocksDBConfig implements RocksDBConfigSetter {
         BLOCK_SIZE = getEnvLong("ROCKSDB_BLOCK_SIZE", 4 * KB);
         N_MEMTABLES = getEnvInt("ROCKSDB_N_MEMTABLES", 2);
         MEMTABLE_SIZE = getEnvLong("ROCKSDB_MEMTABLE_SIZE", 16 * MB);
+        MAX_MANIFEST_FILE_SIZE = System.getenv().containsKey(MAX_MANIFEST_FILE_SIZE_ENV)
+                ? getEnvLong(MAX_MANIFEST_FILE_SIZE_ENV, 0)
+                : 0;
+        if (MAX_MANIFEST_FILE_SIZE < 0) {
+            log.warn("{} must be positive. Using the RocksDB default.", MAX_MANIFEST_FILE_SIZE_ENV);
+        }
 
         log.info("Initialized BoundedMemoryRocksDBConfig.  TOTAL_OFF_HEAP_MEMORY = {}, INDEX_FILTER_BLOCK_RATIO = {}," +
                 " TOTAL_MEMTABLE_MEMORY = {}, BLOCK_SIZE = {}, N_MEMTABLES = {}, MEMTABLE_SIZE = {}",
@@ -106,6 +117,9 @@ public class BoundedMemoryRocksDBConfig implements RocksDBConfigSetter {
         tableConfig.setBlockSize(BLOCK_SIZE);
         options.setMaxWriteBufferNumber(N_MEMTABLES);
         options.setWriteBufferSize(MEMTABLE_SIZE);
+        if (MAX_MANIFEST_FILE_SIZE > 0) {
+            options.setMaxManifestFileSize(MAX_MANIFEST_FILE_SIZE);
+        }
         // Enable compression (optional). Compression can decrease the required storage
         // and increase the CPU usage of the machine. For CompressionType values, see
         // https://javadoc.io/static/org.rocksdb/rocksdbjni/6.4.6/org/rocksdb/CompressionType.html.

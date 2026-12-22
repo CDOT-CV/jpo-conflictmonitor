@@ -92,6 +92,10 @@ each instance. Routine shutdown preserves local state so a restarted instance ca
 Set `CM_STREAMS_CONFIG_CLEANUP_ON_STOP=true` for disposable instances that should delete their local
 Kafka Streams state on graceful shutdown. The next start may need to restore state from Kafka.
 
+`ROCKSDB_MAX_MANIFEST_FILE_SIZE` optionally sets the RocksDB manifest rotation threshold in bytes.
+For a 16 MiB trial, set it to `16777216`. This controls metadata rotation while preserving the
+configured Kafka Streams state retention. By default, RocksDB uses its own threshold.
+
 Read the following guides to familiarize yourself with ConflictMonitors's Docker and the ODE managed Kafka modules. The `jpo-utils` repository is referenced as a submodule and handles managing the base application that the conflict monitor relies on such as kafka, kafka-connect, and MongoDB.
 
 - [Docker README](docker.md)
