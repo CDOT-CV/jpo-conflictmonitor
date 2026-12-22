@@ -90,13 +90,28 @@ of source control.
 
 | Setting | Default | Purpose |
 | --- | --- | --- |
-| `CM_STREAMS_CONFIG_NUM_STREAM_THREADS` | `1` | Stream workers per standalone topology per instance. A worker can run multiple Kafka Streams tasks. |
-| `streams.config.topologies` | Empty | Spring configuration list of per-topology overrides. Set `topology` to the Kafka Streams application ID and `threads` to a positive count. An override takes precedence over the environment setting. |
+| `CM_STREAMS_CONFIG_NUM_STREAM_THREADS` | `1` | Default number of stream workers per standalone topology per instance. |
+| `streams.config.topologies` | Empty | Overrides the worker count for the named Conflict Monitor topologies. |
 | `CM_STREAMS_CONFIG_STATE_DIR` | `/var/lib/ode/kafka-streams` on Linux, `C:/temp/ode` on Windows, Kafka Streams default elsewhere | Local state directory. Give each application instance its own writable directory. |
 | `CM_STREAMS_CONFIG_CLEANUP_ON_STOP` | `false` | Set to `true` to delete local state on graceful shutdown. The next start may need to restore the state from Kafka. |
 
-For example, two replicas with four workers per topology per replica provide eight worker slots. Kafka Streams
-assigns tasks to those slots based on the topology and its partitions, including any repartition stages.
+Both worker settings configure Kafka Streams' `num.stream.threads`. **A positive count for a listed topology takes precedence.**
+Uncomment the block in [application.yaml](jpo-conflictmonitor/src/main/resources/application.yaml), keep the topologies
+you want to override, and edit their `threads` values. The topology names are already filled in.
+With `CM_STREAMS_CONFIG_NUM_STREAM_THREADS=4`, this example gives `intersectionEvent` two workers per instance
+and every other standalone topology four.
+
+```yaml
+streams:
+  config:
+    topologies:
+      - topology: intersectionEvent
+        threads: 2
+```
+
+For containers, mount the YAML at `/etc/conflictmonitor/streams-overrides.yaml` and set
+`SPRING_CONFIG_ADDITIONAL_LOCATION=file:/etc/conflictmonitor/streams-overrides.yaml`.
+[Spring Boot external configuration](https://docs.spring.io/spring-boot/reference/features/external-config.html)
 
 #### RocksDB
 
