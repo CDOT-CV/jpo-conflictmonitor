@@ -34,21 +34,24 @@ public class GenericJsonDeserializer<T> implements Deserializer<T> {
        }
        try {
             JsonNode node = mapper.readTree(data);
-            if (node.isMissingNode()) {
-                // readTree returns a MissingNode for empty content.  Fail rather than returning null,
-                // which Kafka Streams would treat as a tombstone.
-                String errMsg = String.format("Exception deserializing for topic %s: No content", topic);
+            if (node.isNull()) {
+                // The geojsonconverter JsonSerializer writes a null value as the JSON literal null, so treat it
+                // as a tombstone.  The config topology relies on this to delete merged default configs.
+                return null;
+            }
+            if (!node.isObject() || !node.has("type")) {
+                // Fail on anything else that can't produce a value, including empty content (a MissingNode),
+                // rather than returning null, which would delete the record.
+                String reason = node.isMissingNode() ? "No content" : "Missing type";
+                String errMsg = String.format("Exception deserializing for topic %s: %s", topic, reason);
                 logger.error(errMsg);
                 throw new RuntimeException(errMsg);
             }
-            if (node.has("type")) {
-                String type = node.get("type").asString();
-                // Only allow-listed config types; never Class.forName on untrusted input.
-                Class<?> nestedClass = ConfigValueTypes.resolve(type);
-                JavaType javaType = mapper.getTypeFactory().constructParametricType(genericClass, nestedClass);
-                return (T)mapper.readValue(data, javaType);
-            }
-            return null;
+            String type = node.get("type").asString();
+            // Only allow-listed config types; never Class.forName on untrusted input.
+            Class<?> nestedClass = ConfigValueTypes.resolve(type);
+            JavaType javaType = mapper.getTypeFactory().constructParametricType(genericClass, nestedClass);
+            return (T)mapper.readValue(data, javaType);
         } catch (JacksonException | IllegalArgumentException e) {
             String errMsg = String.format("Exception deserializing for topic %s: %s", topic, e.getMessage());
             logger.error(errMsg, e);

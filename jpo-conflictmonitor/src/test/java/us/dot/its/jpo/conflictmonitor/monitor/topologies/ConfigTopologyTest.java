@@ -6,15 +6,20 @@ import java.util.Properties;
 import org.apache.kafka.common.serialization.Serdes;
 import org.apache.kafka.streams.KafkaStreams;
 import org.apache.kafka.streams.KeyValue;
+import org.apache.kafka.streams.StreamsConfig;
 import org.apache.kafka.streams.TopologyTestDriver;
+import org.apache.kafka.streams.errors.LogAndContinueExceptionHandler;
 import org.apache.kafka.streams.state.KeyValueIterator;
 import org.apache.kafka.streams.state.ReadOnlyKeyValueStore;
 import org.junit.jupiter.api.Test;
 
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.instanceOf;
+import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.nullValue;
 import static org.hamcrest.Matchers.startsWith;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -109,6 +114,90 @@ public class ConfigTopologyTest {
 
         }
 
+    }
+
+    @Test
+    public void testConfigTopology_InvalidPayloadsAreNotTombstones() {
+        var configTopology = new ConfigTopology();
+        configTopology.setParameters(ConfigTestUtils.getParameters());
+        var topology = configTopology.buildTopology();
+        var streamsConfig = new Properties();
+        streamsConfig.put(StreamsConfig.DEFAULT_DESERIALIZATION_EXCEPTION_HANDLER_CLASS_CONFIG,
+                LogAndContinueExceptionHandler.class.getName());
+
+        try (TopologyTestDriver driver = new TopologyTestDriver(topology, streamsConfig)) {
+            var defaultTopic = driver.createInputTopic(defaultTableName,
+                    Serdes.String().serializer(), JsonSerdes.DefaultConfig().serializer());
+            var rawDefaultTopic = driver.createInputTopic(defaultTableName,
+                    Serdes.String().serializer(), Serdes.ByteArray().serializer());
+            var intersectionTopic = driver.createInputTopic(intersectionTableName,
+                    JsonSerdes.IntersectionConfigKey().serializer(), JsonSerdes.IntersectionConfig().serializer());
+            var rawIntersectionTopic = driver.createInputTopic(intersectionTableName,
+                    JsonSerdes.IntersectionConfigKey().serializer(), Serdes.ByteArray().serializer());
+
+            final var defaultConfig = getDefaultConfig();
+            final var intersectionConfig = getIntersectionConfig();
+            final var intersectionKey = intersectionConfig.intersectionKey();
+            defaultTopic.pipeInput(key, defaultConfig);
+            intersectionTopic.pipeInput(intersectionKey, intersectionConfig);
+            var mergedStore = driver.getKeyValueStore(mergedStateStore);
+            var intersectionStore = driver.getKeyValueStore(intersectionStateStore);
+
+            for (String payload : new String[] { "", "   ", "{}", "[]", "{\"key\":\"key\"}" }) {
+                rawDefaultTopic.pipeInput(key, payload.getBytes());
+                rawIntersectionTopic.pipeInput(intersectionKey, payload.getBytes());
+                assertThat("default config kept after " + payload, mergedStore.get(key), equalTo(defaultConfig));
+                assertThat("intersection config kept after " + payload, intersectionStore.get(intersectionKey),
+                        equalTo(intersectionConfig));
+            }
+
+            // A real tombstone still deletes
+            rawDefaultTopic.pipeInput(key, (byte[]) null);
+            rawIntersectionTopic.pipeInput(intersectionKey, (byte[]) null);
+            assertThat("default config deleted", mergedStore.get(key), nullValue());
+            assertThat("intersection config deleted", intersectionStore.get(intersectionKey), nullValue());
+        }
+    }
+
+    @Test
+    public void testListIntersectionConfigs_SkipsUnreadableEntries() {
+        var configTopology = new ConfigTopology();
+        configTopology.setParameters(ConfigTestUtils.getParameters());
+        var streams = mock(KafkaStreams.class);
+        configTopology.setStreams(streams);
+        when(streams.store(any())).thenReturn(intersectionStore);
+        final IntersectionConfig<Integer> intersectionConfig = ConfigTestUtils.getIntersectionConfig();
+        when(intersectionStore.all()).thenReturn(intersectionIterator);
+        when(intersectionIterator.hasNext()).thenReturn(true, true, true, false);
+        when(intersectionIterator.next())
+                .thenThrow(new RuntimeException("Exception deserializing for topic test: Missing type"))
+                .thenReturn(new KeyValue<>(intersectionConfig.intersectionKey(), null))
+                .thenReturn(new KeyValue<>(intersectionConfig.intersectionKey(), intersectionConfig));
+
+        Collection<IntersectionConfig<?>> configList = configTopology.listIntersectionConfigs(intersectionConfig.getKey());
+
+        assertThat(configList, contains(intersectionConfig));
+        verify(intersectionIterator).close();
+    }
+
+    @Test
+    public void testGetIntersectionConfig_SkipsUnreadableEntries() {
+        var configTopology = new ConfigTopology();
+        configTopology.setParameters(ConfigTestUtils.getParameters());
+        var streams = mock(KafkaStreams.class);
+        configTopology.setStreams(streams);
+        when(streams.store(any())).thenReturn(intersectionStore);
+        final IntersectionConfig<Integer> intersectionConfig = ConfigTestUtils.getIntersectionConfig();
+        when(intersectionStore.all()).thenReturn(intersectionIterator);
+        when(intersectionIterator.hasNext()).thenReturn(true, true, false);
+        when(intersectionIterator.next())
+                .thenThrow(new RuntimeException("Exception deserializing for topic test: Missing type"))
+                .thenReturn(new KeyValue<>(intersectionConfig.intersectionKey(), intersectionConfig));
+
+        var result = configTopology.getIntersectionConfig(intersectionConfig.intersectionKey());
+
+        assertThat(result.isPresent(), is(true));
+        assertThat(result.get(), equalTo(intersectionConfig));
     }
 
     @Test
