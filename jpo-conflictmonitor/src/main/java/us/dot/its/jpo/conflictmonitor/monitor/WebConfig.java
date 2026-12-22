@@ -27,7 +27,10 @@ public class WebConfig implements WebMvcConfigurer {
                 .addModule(module)
                 .disable(DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS)
                 .disable(SerializationFeature.FAIL_ON_EMPTY_BEANS)
-                .changeDefaultPropertyInclusion(incl -> incl.withValueInclusion(JsonInclude.Include.NON_NULL))
+                // Content inclusion also omits null Map entries, matching Jackson 2 setSerializationInclusion
+                .changeDefaultPropertyInclusion(incl -> incl
+                        .withValueInclusion(JsonInclude.Include.NON_NULL)
+                        .withContentInclusion(JsonInclude.Include.NON_NULL))
                 .build();
         // Spring registers the default converters (incl. XML/YAML) before calling this; accept only text and JSON
         builder.disableDefaults()
