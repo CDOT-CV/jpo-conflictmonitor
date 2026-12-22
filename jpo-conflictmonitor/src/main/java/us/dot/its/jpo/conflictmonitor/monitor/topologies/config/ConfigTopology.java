@@ -333,14 +333,9 @@ public class ConfigTopology
             return getIntersectionConfigUnknownRegion(configKey.getIntersectionId(), configKey.getKey());
         }
         if (streams != null) {
-            var intersectionStore = getIntersectionStore();
-            
-            try (var iter = intersectionStore.all()) {
-                while (iter.hasNext()) {
-                    var keyValue = iter.next();
-                    if (!configKey.equals(keyValue.key)) continue;
-                    return Optional.of((IntersectionConfig<T>)keyValue.value);
-                }
+            for (var keyValue : readAll(getIntersectionStore())) {
+                if (!configKey.equals(keyValue.key)) continue;
+                return Optional.of((IntersectionConfig<T>)keyValue.value);
             }
         } else {
             logger.error("Streams is not initialized");
@@ -352,14 +347,9 @@ public class ConfigTopology
     public Collection<IntersectionConfig<?>> listIntersectionConfigs(String key) {
         var configList = new ArrayList<IntersectionConfig<?>>();
         if (streams != null) {
-            var intersectionStore = getIntersectionStore();
-
-            try (var store = intersectionStore.all()) {
-                while (store.hasNext()) {
-                    KeyValue<IntersectionConfigKey, IntersectionConfig<?>> keyValue = store.next();
-                    if (!StringUtils.equals(key, keyValue.key.getKey())) continue;
-                    configList.add(keyValue.value);
-                }
+            for (var keyValue : readAll(getIntersectionStore())) {
+                if (!StringUtils.equals(key, keyValue.key.getKey())) continue;
+                configList.add(keyValue.value);
             }
         } else {
             logger.error("Streams is not initialized");
@@ -370,29 +360,42 @@ public class ConfigTopology
 
     private <T> Optional<IntersectionConfig<T>> getIntersectionConfigUnknownRegion(int intersectionId, String key) {
         if (streams != null) {
-            var intersectionStore = getIntersectionStore();
-
-            try (var store = intersectionStore.all()) {
-                List<IntersectionConfig<?>> configs = new ArrayList<>();
-                while (store.hasNext()) {
-                    KeyValue<IntersectionConfigKey, IntersectionConfig<?>> keyValue = store.next();
-                    if (intersectionId != keyValue.key.getIntersectionId()) continue;
-                    if (!StringUtils.equals(key, keyValue.key.getKey())) continue;
-                    configs.add(keyValue.value);
-                }
-                if (configs.size() > 1) {
-                    logger.error("More than one Config found in different regions for the same intersection id: {} and key: {}, returning the first one: {}",
-                            intersectionId, key, configs);
-                }
-                if (configs.size() > 0) {
-                    return Optional.of((IntersectionConfig<T>)configs.get(0));
-                }
+            List<IntersectionConfig<?>> configs = new ArrayList<>();
+            for (var keyValue : readAll(getIntersectionStore())) {
+                if (intersectionId != keyValue.key.getIntersectionId()) continue;
+                if (!StringUtils.equals(key, keyValue.key.getKey())) continue;
+                configs.add(keyValue.value);
+            }
+            if (configs.size() > 1) {
+                logger.error("More than one Config found in different regions for the same intersection id: {} and key: {}, returning the first one: {}",
+                        intersectionId, key, configs);
+            }
+            if (configs.size() > 0) {
+                return Optional.of((IntersectionConfig<T>)configs.get(0));
             }
         }
         return Optional.empty();
     }
 
-
+    // Skips entries that can't be deserialized.  Global stores are restored from raw topic bytes, bypassing the
+    // deserialization exception handler, so one bad record must not break reads of every other config.
+    private static <K, V> List<KeyValue<K, V>> readAll(ReadOnlyKeyValueStore<K, V> store) {
+        List<KeyValue<K, V>> entries = new ArrayList<>();
+        try (var iter = store.all()) {
+            while (iter.hasNext()) {
+                KeyValue<K, V> keyValue;
+                try {
+                    keyValue = iter.next();
+                } catch (RuntimeException e) {
+                    logger.error("Skipping config store entry that could not be read", e);
+                    continue;
+                }
+                if (keyValue.key == null || keyValue.value == null) continue;
+                entries.add(keyValue);
+            }
+        }
+        return entries;
+    }
 
     private ReadOnlyKeyValueStore<IntersectionConfigKey, IntersectionConfig<?>> getIntersectionStore() {
         var intersectionStore =
@@ -412,12 +415,8 @@ public class ConfigTopology
                 streams.store(
                     StoreQueryParameters.fromNameAndType(parameters.getDefaultStateStore(), 
                     QueryableStoreTypes.<String, DefaultConfig<?>>keyValueStore()));
-            
-            try (var store = defaultStore.all()) {
-                while (store.hasNext()) {
-                    var item = store.next();
-                    configs.put(item.key, item.value);
-                }
+            for (var item : readAll(defaultStore)) {
+                configs.put(item.key, item.value);
             }
         }
         return new DefaultConfigMap(configs);
@@ -431,14 +430,8 @@ public class ConfigTopology
     public IntersectionConfigMap mapIntersectionConfigs() {
         var configs = new IntersectionConfigMap();
         if (streams != null) {
-
-            var intersectionStore = getIntersectionStore();
-
-            try (var store = intersectionStore.all()) {
-                while (store.hasNext()) {
-                    var item = store.next();
-                    configs.putConfig(item.value);
-                }
+            for (var item : readAll(getIntersectionStore())) {
+                configs.putConfig(item.value);
             }
         }
         return configs;
