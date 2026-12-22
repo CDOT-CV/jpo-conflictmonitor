@@ -39,7 +39,7 @@ import java.util.Map;
  *     <dd>{@link org.rocksdb.Options#maxWriteBufferNumber()}, Default 2</dd>
  *
  *     <dt>ROCKSDB_MEMTABLE_SIZE</dt>
- *     <dd>{@link org.rocksdb.Options#writeBufferSize()}, Default 64MB</dd>
+ *     <dd>{@link org.rocksdb.Options#writeBufferSize()}, Default 16MiB</dd>
  *
  *     <dt>ROCKSDB_MAX_MANIFEST_FILE_SIZE</dt>
  *     <dd>Optional manifest rotation threshold in bytes. If unset, RocksDB uses its default.</dd>
@@ -58,7 +58,7 @@ public class BoundedMemoryRocksDBConfig implements RocksDBConfigSetter {
     // MaxWriteBufferNumber: Default 2
     private final static int N_MEMTABLES;
 
-    // WriteBufferSize: Default 64MB
+    // WriteBufferSize: Default 16MiB
     private final static long MEMTABLE_SIZE;
     private static final String MAX_MANIFEST_FILE_SIZE_ENV = "ROCKSDB_MAX_MANIFEST_FILE_SIZE";
     private final long maxManifestFileSize;
