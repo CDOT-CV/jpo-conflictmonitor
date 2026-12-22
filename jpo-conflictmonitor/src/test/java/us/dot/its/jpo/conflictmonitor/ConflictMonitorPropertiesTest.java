@@ -10,8 +10,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.kafka.core.KafkaAdmin;
 import org.springframework.kafka.test.context.EmbeddedKafka;
 import org.springframework.test.annotation.DirtiesContext;
-import us.dot.its.jpo.conflictmonitor.monitor.topologies.NotificationTopology;
 import org.springframework.test.context.ActiveProfiles;
+import us.dot.its.jpo.conflictmonitor.monitor.algorithms.BaseStreamsTopology;
+import us.dot.its.jpo.conflictmonitor.monitor.topologies.NotificationTopology;
 
 import java.util.List;
 import java.util.Properties;
@@ -20,6 +21,7 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static us.dot.its.jpo.conflictmonitor.monitor.algorithms.validation.ValidationConstants.*;
@@ -29,7 +31,9 @@ import static us.dot.its.jpo.conflictmonitor.monitor.algorithms.validation.Valid
         "CM_STREAMS_CONFIG_STATE_DIR=conflictmonitor-test-state",
         "CM_STREAMS_CONFIG_CLEANUP_ON_STOP=true",
         "streams.config.topologies[0].topology=mapValidation",
-        "streams.config.topologies[0].threads=1"
+        "streams.config.topologies[0].threads=1",
+        "streams.config.topologies[1].topology=spatValidation",
+        "streams.config.topologies[1].threads=0"
 })
 @ActiveProfiles("test")
 @EmbeddedKafka(partitions = 1, brokerProperties = { "listeners=PLAINTEXT://localhost:9092", "port=9092"})
@@ -109,9 +113,31 @@ public class ConflictMonitorPropertiesTest {
     public void testStreamThreadDefaultsAndTopologyOverride() {
         var alignment = properties.createStreamProperties("mapSpatAlignment");
         var validation = properties.createStreamProperties("mapValidation");
+        var invalidOverride = properties.createStreamProperties("spatValidation");
 
         assertThat(alignment.get(StreamsConfig.NUM_STREAM_THREADS_CONFIG), equalTo(4));
         assertThat(validation.get(StreamsConfig.NUM_STREAM_THREADS_CONFIG), equalTo(1));
+        assertThat(invalidOverride.get(StreamsConfig.NUM_STREAM_THREADS_CONFIG), equalTo(4));
+    }
+
+    @Test
+    public void testTopologyPassesKafkaSettingsWithoutCleanupOption() {
+        var topology = new NotificationTopology();
+        var config = properties.createStreamProperties("notification");
+        topology.setParameters(properties.getNotificationAlgorithmParameters());
+        topology.setStreamsProperties(config);
+
+        try (var construction = mockConstruction(KafkaStreams.class, (streams, context) -> {
+            var kafkaConfig = (Properties) context.arguments().get(1);
+            assertThat(kafkaConfig.get(StreamsConfig.NUM_STREAM_THREADS_CONFIG), equalTo(4));
+            assertThat(kafkaConfig, not(hasKey(BaseStreamsTopology.CLEANUP_ON_STOP_CONFIG)));
+        })) {
+            topology.start();
+
+            assertThat(construction.constructed(), hasSize(1));
+            verify(construction.constructed().getFirst()).start();
+            assertThat(config.get(BaseStreamsTopology.CLEANUP_ON_STOP_CONFIG), equalTo(true));
+        }
     }
 
     @Test
