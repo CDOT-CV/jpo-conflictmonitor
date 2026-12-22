@@ -79,11 +79,14 @@ public class GenericJsonDeserializerTest extends BaseGenericJsonDeserializerTest
         }
     }
 
-    @Test
-    public void testDeserialize_NoType() {
-        final String configString = "{ \"key\": \"key\" }";
+    @ParameterizedTest
+    @ValueSource(strings = { "{}", "[]", "{ \"key\": \"key\" }", "\"text\"", "1" })
+    public void testDeserialize_NoType(String configString) {
+        // A non-null payload without a type must not deserialize to null, which would be a tombstone
         try (GenericJsonDeserializer<DefaultConfig<?>> deserializer = new GenericJsonDeserializer<>(DefaultConfig.class)) {
-            assertThat(deserializer.deserialize("test", configString.getBytes()), nullValue());
+            var ex = assertThrows(RuntimeException.class, () -> deserializer.deserialize("test", configString.getBytes()));
+            assertThat("message", ex.getMessage(), containsString("Missing type"));
+            assertThat("message", ex.getMessage(), containsString("topic test"));
         }
     }
 
@@ -102,6 +105,15 @@ public class GenericJsonDeserializerTest extends BaseGenericJsonDeserializerTest
         // Null data is a tombstone and passes through as null
         try (GenericJsonDeserializer<DefaultConfig<?>> deserializer = new GenericJsonDeserializer<>(DefaultConfig.class)) {
             assertThat(deserializer.deserialize("test", null), nullValue());
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "null", " null " })
+    public void testDeserialize_JsonNull(String configString) {
+        // JsonSerializer writes a null value as the JSON literal null, which is also a tombstone
+        try (GenericJsonDeserializer<DefaultConfig<?>> deserializer = new GenericJsonDeserializer<>(DefaultConfig.class)) {
+            assertThat(deserializer.deserialize("test", configString.getBytes()), nullValue());
         }
     }
 
