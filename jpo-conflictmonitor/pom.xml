@@ -38,7 +38,7 @@
     <!-- Kafka Streams version -->
     <kafka.streams.version>3.9.2</kafka.streams.version>
 
-    <!-- Override default Kafka version for Spring Kafka and tests that use Spring EmbeddedKafka -->
+    <!-- Override default Kafka version for Spring Kafka -->
     <!-- Ref. https://docs.spring.io/spring-kafka/reference/appendix/override-boot-dependencies.html -->
     <kafka.version>${kafka.streams.version}</kafka.version>
 
@@ -107,11 +107,6 @@
       <artifactId>spring-boot-starter-kafka</artifactId>
       <version>${project.parent.version}</version>
     </dependency>
-    <dependency>
-      <groupId>org.springframework.kafka</groupId>
-      <artifactId>spring-kafka-test</artifactId>
-      <scope>test</scope>
-    </dependency>
 
     <!-- Module Dependencies -->
     <dependency>
@@ -153,6 +148,13 @@
       <groupId>org.apache.kafka</groupId>
       <artifactId>kafka-clients</artifactId>
       <version>${kafka.streams.version}</version>
+    </dependency>
+    <!-- Provides TopologyTestDriver -->
+    <dependency>
+      <groupId>org.apache.kafka</groupId>
+      <artifactId>kafka-streams-test-utils</artifactId>
+      <version>${kafka.streams.version}</version>
+      <scope>test</scope>
     </dependency>
     <dependency>
       <groupId>net.javacrumbs.json-unit</groupId>
