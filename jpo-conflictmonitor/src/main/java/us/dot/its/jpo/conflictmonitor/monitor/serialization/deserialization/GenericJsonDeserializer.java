@@ -1,15 +1,13 @@
 package us.dot.its.jpo.conflictmonitor.monitor.serialization.deserialization;
 
-import java.io.IOException;
-
 import org.apache.kafka.common.serialization.Deserializer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.fasterxml.jackson.databind.JavaType;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JavaType;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 import us.dot.its.jpo.geojsonconverter.DateJsonMapper;
 
 /**
@@ -19,7 +17,7 @@ public class GenericJsonDeserializer<T> implements Deserializer<T> {
 
     private static Logger logger = LoggerFactory.getLogger(GenericJsonDeserializer.class);
 
-    protected final ObjectMapper mapper = DateJsonMapper.getInstance();
+    protected final JsonMapper mapper = DateJsonMapper.getInstance();
 
     final Class<?> genericClass;
 
@@ -34,15 +32,25 @@ public class GenericJsonDeserializer<T> implements Deserializer<T> {
             return null;
        }
        try {
-            JsonNode node = mapper.readValue(data, JsonNode.class);
-            if (node.has("type")) {
-                String type = node.get("type").asText();
-                Class<?> nestedClass = Class.forName(type);
-                JavaType javaType = mapper.getTypeFactory().constructParametricType(genericClass, nestedClass);
-                return (T)mapper.readValue(data, javaType);
+            JsonNode node = mapper.readTree(data);
+            if (node.isNull()) {
+                // The geojsonconverter JsonSerializer writes a null value as the JSON literal null, so treat it
+                // as a tombstone.  The config topology relies on this to delete merged default configs.
+                return null;
             }
-            return null;
-        } catch (IOException | ClassNotFoundException e) {
+            if (!node.isObject() || !node.has("type")) {
+                // Fail on anything else that can't produce a value, including empty content (a MissingNode),
+                // rather than returning null, which would delete the record.
+                String reason = node.isMissingNode() ? "No content" : "Missing type";
+                String errMsg = String.format("Exception deserializing for topic %s: %s", topic, reason);
+                logger.error(errMsg);
+                throw new RuntimeException(errMsg);
+            }
+            String type = node.get("type").asString();
+            Class<?> nestedClass = Class.forName(type);
+            JavaType javaType = mapper.getTypeFactory().constructParametricType(genericClass, nestedClass);
+            return (T)mapper.readValue(data, javaType);
+        } catch (JacksonException | ClassNotFoundException e) {
             String errMsg = String.format("Exception deserializing for topic %s: %s", topic, e.getMessage());
             logger.error(errMsg, e);
             throw new RuntimeException(errMsg, e);

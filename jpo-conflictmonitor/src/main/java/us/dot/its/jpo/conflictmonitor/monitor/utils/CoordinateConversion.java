@@ -1,6 +1,7 @@
 package us.dot.its.jpo.conflictmonitor.monitor.utils;
 
-import org.geotools.geometry.DirectPosition2D;
+import org.geotools.api.referencing.crs.CoordinateReferenceSystem;
+import org.geotools.api.referencing.operation.MathTransform;
 import org.geotools.geometry.jts.JTS;
 import org.geotools.referencing.CRS;
 import org.geotools.referencing.GeodeticCalculator;
@@ -9,9 +10,6 @@ import org.geotools.referencing.datum.DefaultEllipsoid;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.Geometry;
 import org.locationtech.jts.geom.LineString;
-import org.opengis.referencing.crs.CoordinateReferenceSystem;
-import org.opengis.referencing.operation.MathTransform;
-import org.opengis.referencing.operation.TransformException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -70,32 +68,6 @@ public class CoordinateConversion {
         double[] offsetM = longLatToOffsetM(lng, lat, refLng, refLat);
         double[] ret = {offsetM[0]*100.0, offsetM[1]*100.0};
         return ret;
-    }
-
-    public static double[] offsetMToLongLat2(double refLongitude, double refLatitude, double offsetX, double offsetY){
-
-        double direction = Math.atan2(offsetX, offsetY);
-        double distance = Math.sqrt(Math.pow(offsetX,2) + Math.pow(offsetY, 2));
-
-        GeodeticCalculator geoCalc = new GeodeticCalculator();
-        try {
-            geoCalc.setStartingPosition(new DirectPosition2D(0,0));
-            geoCalc.setDestinationPosition(new DirectPosition2D(offsetX, offsetY));
-        } catch (TransformException e) {
-            e.printStackTrace();
-        }
-        
-        
-        double azimuth = geoCalc.getAzimuth();
-        double orthDistance = geoCalc.getOrthodromicDistance();
-
-        Point2D convertedPoint = geoCalc.getDestinationGeographicPoint();
-        double output[] = {convertedPoint.getX(), convertedPoint.getY()}; 
-
-        //DirectPosition result = geoCalc.getDestinationPosition();
-        return output;
-
-
     }
 
     public static final double CM_PER_FOOT = 30.48;

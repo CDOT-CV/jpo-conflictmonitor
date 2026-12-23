@@ -1,6 +1,6 @@
 package us.dot.its.jpo.conflictmonitor.monitor.topologies.config;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
+import tools.jackson.core.JacksonException;
 import com.google.common.collect.ArrayListMultimap;
 import com.google.common.collect.Multimap;
 import com.google.common.collect.Multimaps;
@@ -12,6 +12,7 @@ import org.apache.kafka.streams.KeyValue;
 import org.apache.kafka.streams.StoreQueryParameters;
 import org.apache.kafka.streams.StreamsBuilder;
 import org.apache.kafka.streams.Topology;
+import org.apache.kafka.streams.errors.InvalidStateStoreException;
 import org.apache.kafka.streams.kstream.*;
 import org.apache.kafka.streams.state.KeyValueStore;
 import org.apache.kafka.streams.state.QueryableStoreTypes;
@@ -94,7 +95,7 @@ public class ConfigTopology
         String valueString = null;
         try {
             valueString = mapper.writeValueAsString(value);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new RuntimeException(e);
         }
         kafkaTemplate.send(parameters.getDefaultTopicName(), value.getKey(), valueString);
@@ -151,8 +152,8 @@ public class ConfigTopology
             String valueString = null;
             try {
                 valueString = mapper.writeValueAsString(value);
-            } catch (JsonProcessingException e) {
-                result.setMessage(String.format("JsonProcessingException: %s", e.getMessage()));
+            } catch (JacksonException e) {
+                result.setMessage(String.format("JacksonException: %s", e.getMessage()));
                 result.setResult(ConfigUpdateResult.Result.ERROR);
                 throw new ConfigException(result, e);
             }
@@ -248,8 +249,8 @@ public class ConfigTopology
             try {
                 keyString = mapper.writeValueAsString(value.intersectionKey());
                 valueString = mapper.writeValueAsString(value);
-            } catch (JsonProcessingException e) {
-                result.setMessage(String.format("JsonProcessingException: %s", e.getMessage()));
+            } catch (JacksonException e) {
+                result.setMessage(String.format("JacksonException: %s", e.getMessage()));
                 result.setResult(ConfigUpdateResult.Result.ERROR);
                 throw new ConfigException(result, e);
             }
@@ -288,8 +289,8 @@ public class ConfigTopology
             String keyString = null;
             try {
                 keyString = mapper.writeValueAsString(configKey);
-            } catch (JsonProcessingException e) {
-                result.setMessage(String.format("JsonProcessingException: %s", e.getMessage()));
+            } catch (JacksonException e) {
+                result.setMessage(String.format("JacksonException: %s", e.getMessage()));
                 result.setResult(ConfigUpdateResult.Result.ERROR);
                 throw new ConfigException(result, e);
             }
@@ -333,14 +334,9 @@ public class ConfigTopology
             return getIntersectionConfigUnknownRegion(configKey.getIntersectionId(), configKey.getKey());
         }
         if (streams != null) {
-            var intersectionStore = getIntersectionStore();
-            
-            try (var iter = intersectionStore.all()) {
-                while (iter.hasNext()) {
-                    var keyValue = iter.next();
-                    if (!configKey.equals(keyValue.key)) continue;
-                    return Optional.of((IntersectionConfig<T>)keyValue.value);
-                }
+            for (var keyValue : readAll(getIntersectionStore())) {
+                if (!configKey.equals(keyValue.key)) continue;
+                return Optional.of((IntersectionConfig<T>)keyValue.value);
             }
         } else {
             logger.error("Streams is not initialized");
@@ -352,14 +348,9 @@ public class ConfigTopology
     public Collection<IntersectionConfig<?>> listIntersectionConfigs(String key) {
         var configList = new ArrayList<IntersectionConfig<?>>();
         if (streams != null) {
-            var intersectionStore = getIntersectionStore();
-
-            try (var store = intersectionStore.all()) {
-                while (store.hasNext()) {
-                    KeyValue<IntersectionConfigKey, IntersectionConfig<?>> keyValue = store.next();
-                    if (!StringUtils.equals(key, keyValue.key.getKey())) continue;
-                    configList.add(keyValue.value);
-                }
+            for (var keyValue : readAll(getIntersectionStore())) {
+                if (!StringUtils.equals(key, keyValue.key.getKey())) continue;
+                configList.add(keyValue.value);
             }
         } else {
             logger.error("Streams is not initialized");
@@ -370,29 +361,45 @@ public class ConfigTopology
 
     private <T> Optional<IntersectionConfig<T>> getIntersectionConfigUnknownRegion(int intersectionId, String key) {
         if (streams != null) {
-            var intersectionStore = getIntersectionStore();
-
-            try (var store = intersectionStore.all()) {
-                List<IntersectionConfig<?>> configs = new ArrayList<>();
-                while (store.hasNext()) {
-                    KeyValue<IntersectionConfigKey, IntersectionConfig<?>> keyValue = store.next();
-                    if (intersectionId != keyValue.key.getIntersectionId()) continue;
-                    if (!StringUtils.equals(key, keyValue.key.getKey())) continue;
-                    configs.add(keyValue.value);
-                }
-                if (configs.size() > 1) {
-                    logger.error("More than one Config found in different regions for the same intersection id: {} and key: {}, returning the first one: {}",
-                            intersectionId, key, configs);
-                }
-                if (configs.size() > 0) {
-                    return Optional.of((IntersectionConfig<T>)configs.get(0));
-                }
+            List<IntersectionConfig<?>> configs = new ArrayList<>();
+            for (var keyValue : readAll(getIntersectionStore())) {
+                if (intersectionId != keyValue.key.getIntersectionId()) continue;
+                if (!StringUtils.equals(key, keyValue.key.getKey())) continue;
+                configs.add(keyValue.value);
+            }
+            if (configs.size() > 1) {
+                logger.error("More than one Config found in different regions for the same intersection id: {} and key: {}, returning the first one: {}",
+                        intersectionId, key, configs);
+            }
+            if (configs.size() > 0) {
+                return Optional.of((IntersectionConfig<T>)configs.get(0));
             }
         }
         return Optional.empty();
     }
 
-
+    // Skips entries that can't be deserialized.  Global stores are restored from raw topic bytes, bypassing the
+    // deserialization exception handler, so one bad record must not break reads of every other config.
+    private static <K, V> List<KeyValue<K, V>> readAll(ReadOnlyKeyValueStore<K, V> store) {
+        List<KeyValue<K, V>> entries = new ArrayList<>();
+        try (var iter = store.all()) {
+            while (true) {
+                try {
+                    // hasNext() reads ahead, so it can also throw a deserialization exception
+                    if (!iter.hasNext()) break;
+                    KeyValue<K, V> keyValue = iter.next();
+                    if (keyValue.key == null || keyValue.value == null) continue;
+                    entries.add(keyValue);
+                } catch (InvalidStateStoreException e) {
+                    // The store is unavailable, not just one entry.  Continuing could loop forever.
+                    throw e;
+                } catch (Exception e) {
+                    logger.error("Skipping config store entry that could not be read", e);
+                }
+            }
+        }
+        return entries;
+    }
 
     private ReadOnlyKeyValueStore<IntersectionConfigKey, IntersectionConfig<?>> getIntersectionStore() {
         var intersectionStore =
@@ -412,12 +419,8 @@ public class ConfigTopology
                 streams.store(
                     StoreQueryParameters.fromNameAndType(parameters.getDefaultStateStore(), 
                     QueryableStoreTypes.<String, DefaultConfig<?>>keyValueStore()));
-            
-            try (var store = defaultStore.all()) {
-                while (store.hasNext()) {
-                    var item = store.next();
-                    configs.put(item.key, item.value);
-                }
+            for (var item : readAll(defaultStore)) {
+                configs.put(item.key, item.value);
             }
         }
         return new DefaultConfigMap(configs);
@@ -431,14 +434,8 @@ public class ConfigTopology
     public IntersectionConfigMap mapIntersectionConfigs() {
         var configs = new IntersectionConfigMap();
         if (streams != null) {
-
-            var intersectionStore = getIntersectionStore();
-
-            try (var store = intersectionStore.all()) {
-                while (store.hasNext()) {
-                    var item = store.next();
-                    configs.putConfig(item.value);
-                }
+            for (var item : readAll(getIntersectionStore())) {
+                configs.putConfig(item.value);
             }
         }
         return configs;
@@ -478,16 +475,24 @@ public class ConfigTopology
 
 
         for (var key : defaultListeners.keySet()) {
-            var defaultConfig = getDefaultConfig(key);
-            if (defaultConfig != null) {
-                defaultListeners.get(key).forEach(listener -> listener.accept(defaultConfig));
-                logger.info("Restored defaultConfig {}: {}", key, defaultConfig);
+            try {
+                var defaultConfig = getDefaultConfig(key);
+                if (defaultConfig != null) {
+                    defaultListeners.get(key).forEach(listener -> listener.accept(defaultConfig));
+                    logger.info("Restored defaultConfig {}: {}", key, defaultConfig);
+                }
+            } catch (Exception ex) {
+                logger.error("Error restoring default config for key {}", key, ex);
             }
         }
         for (var key : intersectionListeners.keySet()) {
             for (var intersectionConfig : listIntersectionConfigs(key)) {
-                intersectionListeners.get(key).forEach(listener -> listener.accept(intersectionConfig));
-                logger.info("Restored intersectionConfig {}: {}", key, intersectionConfig);
+                try {
+                    intersectionListeners.get(key).forEach(listener -> listener.accept(intersectionConfig));
+                    logger.info("Restored intersectionConfig {}: {}", key, intersectionConfig);
+                } catch (Exception ex) {
+                    logger.error("Error restoring intersection config for key {}", key, ex);
+                }
             }
         }
         logger.info("Finished initializing config properties");
