@@ -12,6 +12,7 @@ import org.apache.kafka.streams.KeyValue;
 import org.apache.kafka.streams.StoreQueryParameters;
 import org.apache.kafka.streams.StreamsBuilder;
 import org.apache.kafka.streams.Topology;
+import org.apache.kafka.streams.errors.InvalidStateStoreException;
 import org.apache.kafka.streams.kstream.*;
 import org.apache.kafka.streams.state.KeyValueStore;
 import org.apache.kafka.streams.state.QueryableStoreTypes;
@@ -382,16 +383,19 @@ public class ConfigTopology
     private static <K, V> List<KeyValue<K, V>> readAll(ReadOnlyKeyValueStore<K, V> store) {
         List<KeyValue<K, V>> entries = new ArrayList<>();
         try (var iter = store.all()) {
-            while (iter.hasNext()) {
-                KeyValue<K, V> keyValue;
+            while (true) {
                 try {
-                    keyValue = iter.next();
-                } catch (RuntimeException e) {
+                    // hasNext() reads ahead, so it can also throw a deserialization exception
+                    if (!iter.hasNext()) break;
+                    KeyValue<K, V> keyValue = iter.next();
+                    if (keyValue.key == null || keyValue.value == null) continue;
+                    entries.add(keyValue);
+                } catch (InvalidStateStoreException e) {
+                    // The store is unavailable, not just one entry.  Continuing could loop forever.
+                    throw e;
+                } catch (Exception e) {
                     logger.error("Skipping config store entry that could not be read", e);
-                    continue;
                 }
-                if (keyValue.key == null || keyValue.value == null) continue;
-                entries.add(keyValue);
             }
         }
         return entries;
@@ -471,16 +475,24 @@ public class ConfigTopology
 
 
         for (var key : defaultListeners.keySet()) {
-            var defaultConfig = getDefaultConfig(key);
-            if (defaultConfig != null) {
-                defaultListeners.get(key).forEach(listener -> listener.accept(defaultConfig));
-                logger.info("Restored defaultConfig {}: {}", key, defaultConfig);
+            try {
+                var defaultConfig = getDefaultConfig(key);
+                if (defaultConfig != null) {
+                    defaultListeners.get(key).forEach(listener -> listener.accept(defaultConfig));
+                    logger.info("Restored defaultConfig {}: {}", key, defaultConfig);
+                }
+            } catch (Exception ex) {
+                logger.error("Error restoring default config for key {}", key, ex);
             }
         }
         for (var key : intersectionListeners.keySet()) {
             for (var intersectionConfig : listIntersectionConfigs(key)) {
-                intersectionListeners.get(key).forEach(listener -> listener.accept(intersectionConfig));
-                logger.info("Restored intersectionConfig {}: {}", key, intersectionConfig);
+                try {
+                    intersectionListeners.get(key).forEach(listener -> listener.accept(intersectionConfig));
+                    logger.info("Restored intersectionConfig {}: {}", key, intersectionConfig);
+                } catch (Exception ex) {
+                    logger.error("Error restoring intersection config for key {}", key, ex);
+                }
             }
         }
         logger.info("Finished initializing config properties");
