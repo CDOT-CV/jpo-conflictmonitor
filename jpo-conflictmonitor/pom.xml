@@ -88,8 +88,8 @@
          repository), or override them for one build, such as with
          -Djpogeojsonconverter.version=4.0.0-SNAPSHOT.  The publish workflows don't override them,
          so a published release depends on the values here -->
-    <jpogeojsonconverter.group.id>com.neaeraconsulting</jpogeojsonconverter.group.id>
-    <jpogeojsonconverter.version>4.0.0-alpha2</jpogeojsonconverter.version>
+    <jpogeojsonconverter.group.id>io.github.cdot-cv</jpogeojsonconverter.group.id>
+    <jpogeojsonconverter.version>4.0.0-alpha3</jpogeojsonconverter.version>
     <geotools.version>35.2</geotools.version>
     <sonar.organization>usdot-jpo-ode</sonar.organization>
     <sonar.host.url>https://sonarcloud.io</sonar.host.url>
