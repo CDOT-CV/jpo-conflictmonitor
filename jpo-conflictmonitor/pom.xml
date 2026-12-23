@@ -38,7 +38,9 @@
     <!-- Kafka Streams version -->
     <kafka.streams.version>3.9.2</kafka.streams.version>
 
-    <!-- Override default Kafka version for Spring Kafka -->
+    <!-- Override Spring Boot's default Kafka version. Keep at 3.9.x until all apps move to Kafka 4+.
+         Spring Kafka 4.1 is built for Kafka 4.2, so limit its use to KafkaAdmin and KafkaTemplate, the only parts
+         this project relies on; avoid @KafkaListener, StreamsBuilderFactoryBean and @EmbeddedKafka. -->
     <!-- Ref. https://docs.spring.io/spring-kafka/reference/appendix/override-boot-dependencies.html -->
     <kafka.version>${kafka.streams.version}</kafka.version>
 
