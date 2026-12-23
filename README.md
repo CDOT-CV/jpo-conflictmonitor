@@ -27,6 +27,7 @@ All stakeholders are invited to provide input to these documents. To provide fee
 6.  [Deployment](#deployment)
 7.  [Contact Information](#contact-information)
 8.  [Contributing](#contributing)
+9.  [Maven Central](#maven-central)
 <!--
 #########################################
 ############# Usage Example #############
@@ -153,53 +154,7 @@ git clone --recurse-submodules https://github.com/usdot-jpo-ode/jpo-conflictmoni
 
 Once you have these repositories obtained, you are ready to build and deploy the application.
 
-#### Step 2 - Generate GitHub Token
-
-A GitHub token is required to pull artifacts from GitHub repositories. This is required to obtain the jpo-ode and jpo-geojsonconverter jars and must be done before attempting to build this repository.
-
-1. Log into GitHub.
-2. Navigate to Settings -> Developer settings -> Personal access tokens.
-3. Click "New personal access token (classic)".
-   1. As of now, GitHub does not support `Fine-grained tokens` for obtaining packages.
-4. Provide a name and expiration for the token.
-5. Select the `read:packages` scope.
-6. Click "Generate token" and copy the token.
-7. Copy the token name and token value into your `.env` file.
-8. Create a copy of [settings.xml](settings.xml) and save it to `~/.m2/settings.xml`
-9. Update the variables in your `~/.m2/settings.xml` with the token value and target jpo-ode organization. Here is an example filled in `settings.xml` file:
-
-```XML
-<?xml version="1.0" encoding="UTF-8"?>
-<settings>
-    <activeProfiles>
-        <activeProfile>default</activeProfile>
-    </activeProfiles>
-    <servers>
-        <server>
-            <id>github_jpo_ode</id>
-            <username>jpo_conflictmonitor</username>
-            <password>ghp_token-string-value</password>
-        </server>
-    </servers>
-    <profiles>
-        <profile>
-            <id>default</id>
-            <repositories>
-                <repository>
-                    <id>github_jpo_ode</id>
-                    <name>GitHub JPO ODE</name>
-                    <url>https://maven.pkg.github.com/usdot-jpo-ode/*</url>
-                    <snapshots>
-                        <enabled>false</enabled>
-                    </snapshots>
-                </repository>
-            </repositories>
-        </profile>
-    </profiles>
-</settings>
-```
-
-#### Step 3 - Build and run jpo-conflictmonitor application
+#### Step 2 - Build and run jpo-conflictmonitor application
 
 **Notes:**
 - Docker builds may fail if you are on a corporate network due to DNS resolution errors.
@@ -306,7 +261,12 @@ Install the IDE of your choice:
 
 ### Continuous Integration
 
-* TravisCI: <https://travis-ci.org/usdot-jpo-ode/jpo-ode>
+GitHub Actions workflows in [.github/workflows](.github/workflows):
+
+- `ci.yml`: runs the Sonar analysis with unit tests for both projects, and the `maven-verify` job, which runs the Maven Central release build of `jpo-conflictmonitor` without signing or uploading.
+- `docker.yml`: builds the Docker images on pull requests.
+- `dockerhub.yml`: builds and pushes the `usdotjpoode/jpo-conflictmonitor` and `usdotjpoode/jpo-conflictmonitor-batch-processing` images, only in the usdot-jpo-ode repository.
+- `maven-publish-release.yml` and `maven-publish-snapshot.yml`: publish the `jpo-conflictmonitor` jar to Maven Central.  See [Maven Central](#maven-central).
 
 [Back to top](#toc)
 
@@ -363,5 +323,149 @@ Please read our [contributing guide](docs/contributing_guide.md) to learn about 
 - USDOT ITS JPO ODE on Github (public)
 	- <https://github.com/usdot-jpo-ode/jpo-ode>
 
+
+[Back to top](#toc)
+
+<!--
+#########################################
+############# Maven Central #############
+#########################################
+ -->
+
+<a name="maven-central"></a>
+
+## 9. Maven Central
+
+The `jpo-conflictmonitor` library is published to Maven Central the same way as the jpo-ode
+libraries, with the same workflows, version scheme and GitHub settings.  The jpo-ode README's
+[Maven Central](https://github.com/CDOT-CV/jpo-ode/blob/develop/README.md#maven-central) section describes them; this section covers what is specific
+to jpo-conflictmonitor.  Only the `jpo-conflictmonitor` module is published; the
+`jpo-conflictmonitor-batch-processing` and `test-message-sender` projects are not.
+
+### Use as a Maven Dependency
+
+The `jpo-conflictmonitor` library is deployed to Maven Central.  Each organization that maintains
+this repository publishes under its own groupId.  The badges show the latest version each publisher
+has released and the latest snapshot; a badge shows "not found" until that publisher has published
+one.
+
+| Publisher | groupId | Release | Snapshot |
+|-----------|---------|---------|----------|
+| [USDOT JPO ODE](https://github.com/usdot-jpo-ode/jpo-conflictmonitor) | `io.github.usdot-jpo-ode` | [![Maven Central](https://img.shields.io/maven-central/v/io.github.usdot-jpo-ode/jpo-conflictmonitor?label=release)](https://central.sonatype.com/artifact/io.github.usdot-jpo-ode/jpo-conflictmonitor) | ![Snapshot](https://img.shields.io/maven-metadata/v?metadataUrl=https%3A%2F%2Fcentral.sonatype.com%2Frepository%2Fmaven-snapshots%2Fio%2Fgithub%2Fusdot-jpo-ode%2Fjpo-conflictmonitor%2Fmaven-metadata.xml&label=snapshot) |
+| [CDOT](https://github.com/CDOT-CV/jpo-conflictmonitor) | `io.github.cdot-cv` | [![Maven Central](https://img.shields.io/maven-central/v/io.github.cdot-cv/jpo-conflictmonitor?label=release)](https://central.sonatype.com/artifact/io.github.cdot-cv/jpo-conflictmonitor) | ![Snapshot](https://img.shields.io/maven-metadata/v?metadataUrl=https%3A%2F%2Fcentral.sonatype.com%2Frepository%2Fmaven-snapshots%2Fio%2Fgithub%2Fcdot-cv%2Fjpo-conflictmonitor%2Fmaven-metadata.xml&label=snapshot) |
+| [Neaera Consulting](https://github.com/neaeraconsulting/jpo-conflictmonitor) | `com.neaeraconsulting` | [![Maven Central](https://img.shields.io/maven-central/v/com.neaeraconsulting/jpo-conflictmonitor?label=release)](https://central.sonatype.com/artifact/com.neaeraconsulting/jpo-conflictmonitor) | ![Snapshot](https://img.shields.io/maven-metadata/v?metadataUrl=https%3A%2F%2Fcentral.sonatype.com%2Frepository%2Fmaven-snapshots%2Fcom%2Fneaeraconsulting%2Fjpo-conflictmonitor%2Fmaven-metadata.xml&label=snapshot) |
+
+The example below uses `io.github.usdot-jpo-ode`; substitute the groupId of the publisher you want,
+and replace `VERSION` with a version from its badge.  Add the library to the `dependencies` element
+in the consumer's `pom.xml`:
+
+```xml
+<dependencies>
+  <dependency>
+    <groupId>io.github.usdot-jpo-ode</groupId>
+    <artifactId>jpo-conflictmonitor</artifactId>
+    <version>VERSION</version>
+  </dependency>
+</dependencies>
+```
+
+The published jar is a plain library jar with the Conflict Monitor's classes, not the Spring Boot
+executable jar that the Docker image runs.
+
+Versions published before the move to Maven Central used the groupId `usdot.jpo.ode` and were
+published to GitHub Packages.  Projects that used them need to update the groupId, and they no
+longer need GitHub Packages credentials.
+
+The library depends on GeoTools (`org.geotools:gt-main`), which is published to the OSGeo
+repository rather than Maven Central.  The published pom declares the OSGeo repository, but builds
+that ignore repositories from dependency poms, such as those behind a mirror, need it in the
+consumer's `pom.xml` or the mirror:
+
+```xml
+<repositories>
+  <repository>
+    <id>osgeo</id>
+    <name>OSGeo Release Repository</name>
+    <url>https://repo.osgeo.org/repository/release/</url>
+    <snapshots>
+      <enabled>false</enabled>
+    </snapshots>
+  </repository>
+</repositories>
+```
+
+To consume snapshots, also add the Central Portal snapshot repository, as shown in the jpo-ode
+README's [Use as a Maven Dependency](https://github.com/CDOT-CV/jpo-ode/blob/develop/README.md#use-as-a-maven-dependency), and use the `-SNAPSHOT`
+version shown in the Snapshot badge.
+
+When built from source, the library uses the groupId `io.github.usdot-jpo-ode` regardless of which
+fork the source comes from.  The published pom is flattened: it lists its dependencies with
+resolved versions and doesn't refer to the Spring Boot parent pom.
+
+#### Dependency versions in Spring Boot applications
+
+The library is built with Kafka 3.9, but Spring Boot 4.1 manages Kafka 4.2.  A Spring Boot
+application's dependency management takes precedence over the versions in the published pom, so
+the application has to set its Kafka version to match.  Use the `kafka.streams.version` value from
+[jpo-conflictmonitor/pom.xml](jpo-conflictmonitor/pom.xml) for the release you consume.
+
+If the application's parent is `spring-boot-starter-parent`, override the property:
+
+```xml
+<properties>
+  <kafka.version>3.9.2</kafka.version>
+</properties>
+```
+
+If the application imports `spring-boot-dependencies` instead, declare the Kafka versions in its
+own `dependencyManagement`, which takes precedence over imported BOMs:
+
+```xml
+<dependencyManagement>
+  <dependencies>
+    <dependency>
+      <groupId>org.apache.kafka</groupId>
+      <artifactId>kafka-clients</artifactId>
+      <version>3.9.2</version>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.kafka</groupId>
+      <artifactId>kafka-streams</artifactId>
+      <version>3.9.2</version>
+    </dependency>
+    <!-- spring-boot-dependencies import follows -->
+  </dependencies>
+</dependencyManagement>
+```
+
+Spring Boot 4.1 already manages the Jackson versions that the library, jpo-geojsonconverter and the
+jpo-ode libraries need.  An application on Spring Boot 4.0 has to raise its Jackson versions, as
+described in the jpo-ode README's
+[Jackson versions in Spring Boot applications](https://github.com/CDOT-CV/jpo-ode/blob/develop/README.md#jackson-versions-in-spring-boot-applications).
+
+### Publishing to Maven Central
+
+The `Publish JAR to the Maven Central Repository` workflows work the same way as the jpo-ode's.
+The jpo-ode README's [Publishing to Maven Central](https://github.com/CDOT-CV/jpo-ode/blob/develop/README.md#publishing-to-maven-central) describes the
+workflows and tags, and its subsections cover [version numbers](https://github.com/CDOT-CV/jpo-ode/blob/develop/README.md#version-numbers),
+[variables and secrets](https://github.com/CDOT-CV/jpo-ode/blob/develop/README.md#variables-and-secrets) and
+[release approvals](https://github.com/CDOT-CV/jpo-ode/blob/develop/README.md#release-approvals).  The differences in this repository are:
+
+* The version is set in one place, [jpo-conflictmonitor/pom.xml](jpo-conflictmonitor/pom.xml).
+  For a release, `jpogeojsonconverter.version` must also be a released version of the
+  jpo-geojsonconverter; the release workflow fails otherwise.  `jpogeojsonconverter.group.id`
+  selects whose jpo-geojsonconverter the build uses.
+* Tags use the `jpo-conflictmonitor-` prefix, such as `jpo-conflictmonitor-4.1.0` for a release
+  and `jpo-conflictmonitor-4.1.0-SNAPSHOT1` for a snapshot.  A fork uses a name for the fork as the
+  prefix instead, such as `cdot-4.1.0`.
+* The `maven-central-release` and `maven-central-snapshot` environments and their secrets belong to
+  each repository, so they have to be set up in this repository as well as in the jpo-ode and
+  jpo-geojsonconverter, along with the `MAVEN_CENTRAL_PUBLISH` variable.  An organization that
+  already publishes the jpo-ode can reuse its namespace, Central Portal token and signing key.
+* Store the four publishing secrets only in the environments, not as repository or organization
+  secrets.  The callers pass all secrets to the publish job with `secrets: inherit`, which is how
+  the job receives the environment's secrets, but it also means a repository or organization secret
+  is used when the environment doesn't define one.  Repository and organization secrets can also be
+  read by other workflows without approval.
 
 [Back to top](#toc)
