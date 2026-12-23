@@ -10,10 +10,13 @@ import us.dot.its.jpo.conflictmonitor.monitor.models.config.DefaultConfig;
 import us.dot.its.jpo.conflictmonitor.monitor.models.config.UnitsEnum;
 import us.dot.its.jpo.conflictmonitor.monitor.models.config.UpdateType;
 
+import java.time.temporal.ChronoUnit;
+
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.instanceOf;
+import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -41,12 +44,29 @@ public class GenericJsonDeserializerTest extends BaseGenericJsonDeserializerTest
     }
 
     @Test
-    public void testDeserialize_UnknownType() {
-        final String configString = getConfig(10, "no.such.Class");
+    public void testDeserialize_DisallowedTypeIsNotLoaded() {
+        String configString = getConfig("{}", GadgetProbe.Target.class.getName());
         try (GenericJsonDeserializer<DefaultConfig<?>> deserializer = new GenericJsonDeserializer<>(DefaultConfig.class)) {
-            var ex = assertThrows(RuntimeException.class, () -> deserializer.deserialize("test", configString.getBytes()));
-            assertThat("cause", ex.getCause(), instanceOf(ClassNotFoundException.class));
-            assertThat("message", ex.getMessage(), containsString("topic test"));
+            assertThrows(RuntimeException.class, () -> deserializer.deserialize("test", configString.getBytes()));
+        }
+        assertThat("static initializer ran", GadgetProbe.INITIALIZED.get(), is(false));
+    }
+
+    @Test
+    public void testDeserialize_UnknownType() {
+        String configString = getConfig(1, "does.not.Exist");
+        try (GenericJsonDeserializer<DefaultConfig<?>> deserializer = new GenericJsonDeserializer<>(DefaultConfig.class)) {
+            assertThrows(RuntimeException.class, () -> deserializer.deserialize("test", configString.getBytes()));
+        }
+    }
+
+    @Test
+    public void testDeserialize_AllowedCustomType() {
+        String configString = getConfig("\"SECONDS\"", ChronoUnit.class.getName());
+        try (GenericJsonDeserializer<DefaultConfig<?>> deserializer = new GenericJsonDeserializer<>(DefaultConfig.class)) {
+            DefaultConfig<?> config = deserializer.deserialize("test", configString.getBytes());
+            assertThat(config, notNullValue());
+            assertThat("value", config.getValue(), equalTo(ChronoUnit.SECONDS));
         }
     }
 

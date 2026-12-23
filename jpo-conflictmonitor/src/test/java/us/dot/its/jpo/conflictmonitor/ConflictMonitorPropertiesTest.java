@@ -7,7 +7,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.kafka.core.KafkaAdmin;
-import org.springframework.kafka.test.context.EmbeddedKafka;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
 
@@ -20,9 +20,11 @@ import static us.dot.its.jpo.conflictmonitor.monitor.algorithms.validation.Valid
 
 @SpringBootTest
 @ActiveProfiles("test")
-@EmbeddedKafka(partitions = 1, brokerProperties = { "listeners=PLAINTEXT://localhost:9092", "port=9092"})
 @DirtiesContext
 public class ConflictMonitorPropertiesTest {
+
+    @MockitoBean(name = "createKafkaTopics")
+    private KafkaAdmin.NewTopics createKafkaTopics;
 
     private final static Logger logger = LoggerFactory.getLogger(ConflictMonitorPropertiesTest.class);
     

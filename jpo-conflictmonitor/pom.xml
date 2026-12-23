@@ -6,7 +6,7 @@
   <parent>
     <groupId>org.springframework.boot</groupId>
     <artifactId>spring-boot-starter-parent</artifactId>
-    <version>4.0.7</version>
+    <version>4.1.3</version>
     <relativePath /> <!-- lookup parent from repository -->
   </parent>
   <groupId>usdot.jpo.ode</groupId>
@@ -36,12 +36,13 @@
     <github_organization>usdot-jpo-ode</github_organization>
 
     <!-- Kafka Streams version -->
-    <kafka.streams.version>3.9.1</kafka.streams.version>
+    <kafka.streams.version>3.9.2</kafka.streams.version>
 
-    <!-- Override default Kafka version for Spring Kafka and tests that use Spring EmbeddedKafka -->
+    <!-- Override Spring Boot's default Kafka version. Keep at 3.9.x until all apps move to Kafka 4+.
+         Spring Kafka 4.1 is built for Kafka 4.2, so limit its use to KafkaAdmin and KafkaTemplate, the only parts
+         this project relies on; avoid @KafkaListener, StreamsBuilderFactoryBean and @EmbeddedKafka. -->
     <!-- Ref. https://docs.spring.io/spring-kafka/reference/appendix/override-boot-dependencies.html -->
     <kafka.version>${kafka.streams.version}</kafka.version>
-    <spring-kafka.version>3.3.15</spring-kafka.version>
 
   </properties>
   <dependencies>
@@ -108,11 +109,6 @@
       <artifactId>spring-boot-starter-kafka</artifactId>
       <version>${project.parent.version}</version>
     </dependency>
-    <dependency>
-      <groupId>org.springframework.kafka</groupId>
-      <artifactId>spring-kafka-test</artifactId>
-      <scope>test</scope>
-    </dependency>
 
     <!-- Module Dependencies -->
     <dependency>
@@ -155,6 +151,13 @@
       <artifactId>kafka-clients</artifactId>
       <version>${kafka.streams.version}</version>
     </dependency>
+    <!-- Provides TopologyTestDriver -->
+    <dependency>
+      <groupId>org.apache.kafka</groupId>
+      <artifactId>kafka-streams-test-utils</artifactId>
+      <version>${kafka.streams.version}</version>
+      <scope>test</scope>
+    </dependency>
     <dependency>
       <groupId>net.javacrumbs.json-unit</groupId>
       <artifactId>json-unit</artifactId>
@@ -181,7 +184,21 @@
     <dependency>
       <groupId>com.google.guava</groupId>
       <artifactId>guava</artifactId>
-      <version>33.0.0-jre</version>
+      <version>33.8.0-jre</version>
+    </dependency>
+
+    <!-- Transitive version overrides for security fixes, matching jpo-geojsonconverter -->
+    <dependency>
+      <groupId>org.xerial.snappy</groupId>
+      <artifactId>snappy-java</artifactId>
+      <version>1.1.10.12</version>
+      <scope>runtime</scope>
+    </dependency>
+    <dependency>
+      <groupId>at.yawk.lz4</groupId>
+      <artifactId>lz4-java</artifactId>
+      <version>1.11.4</version>
+      <scope>runtime</scope>
     </dependency>
 
     <!-- https://mvnrepository.com/artifact/org.apache.commons/commons-math3 -->

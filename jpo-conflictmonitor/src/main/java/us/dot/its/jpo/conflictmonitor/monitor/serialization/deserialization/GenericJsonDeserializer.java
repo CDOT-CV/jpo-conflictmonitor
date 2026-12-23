@@ -8,6 +8,7 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JavaType;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import us.dot.its.jpo.conflictmonitor.monitor.models.config.ConfigValueTypes;
 import us.dot.its.jpo.geojsonconverter.DateJsonMapper;
 
 /**
@@ -47,10 +48,11 @@ public class GenericJsonDeserializer<T> implements Deserializer<T> {
                 throw new RuntimeException(errMsg);
             }
             String type = node.get("type").asString();
-            Class<?> nestedClass = Class.forName(type);
+            // Only allow-listed config types; never Class.forName on untrusted input.
+            Class<?> nestedClass = ConfigValueTypes.resolve(type);
             JavaType javaType = mapper.getTypeFactory().constructParametricType(genericClass, nestedClass);
             return (T)mapper.readValue(data, javaType);
-        } catch (JacksonException | ClassNotFoundException e) {
+        } catch (JacksonException | IllegalArgumentException e) {
             String errMsg = String.format("Exception deserializing for topic %s: %s", topic, e.getMessage());
             logger.error(errMsg, e);
             throw new RuntimeException(errMsg, e);
