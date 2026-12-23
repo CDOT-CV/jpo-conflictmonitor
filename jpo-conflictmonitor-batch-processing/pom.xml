@@ -50,9 +50,9 @@
             </exclusions>
         </dependency>
         <dependency>
-            <groupId>com.neaeraconsulting</groupId>
+            <groupId>io.github.cdot-cv</groupId>
             <artifactId>jpo-geojsonconverter</artifactId>
-            <version>4.0.0-alpha2</version>
+            <version>4.0.0-alpha3</version>
             <exclusions>
                 <exclusion>
                     <groupId>org.springframework.boot</groupId>

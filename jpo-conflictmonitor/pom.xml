@@ -116,9 +116,9 @@
 
     <!-- Module Dependencies -->
     <dependency>
-      <groupId>com.neaeraconsulting</groupId>
+      <groupId>io.github.cdot-cv</groupId>
       <artifactId>jpo-geojsonconverter</artifactId>
-      <version>4.0.0-alpha2</version>
+      <version>4.0.0-alpha3</version>
       <!-- Exclude kafka-streams/kafka-clients so this project's own pinned versions stay
            authoritative if they and geojsonconverter's versions ever diverge -->
       <exclusions>
