@@ -39,7 +39,10 @@ import java.util.Map;
  *     <dd>{@link org.rocksdb.Options#maxWriteBufferNumber()}, Default 2</dd>
  *
  *     <dt>ROCKSDB_MEMTABLE_SIZE</dt>
- *     <dd>{@link org.rocksdb.Options#writeBufferSize()}, Default 64MB</dd>
+ *     <dd>{@link org.rocksdb.Options#writeBufferSize()}, Default 16MiB</dd>
+ *
+ *     <dt>ROCKSDB_MAX_MANIFEST_FILE_SIZE</dt>
+ *     <dd>Optional manifest rotation threshold in bytes. If unset, RocksDB uses its default.</dd>
  * </dl>
  */
 @Slf4j
@@ -55,8 +58,10 @@ public class BoundedMemoryRocksDBConfig implements RocksDBConfigSetter {
     // MaxWriteBufferNumber: Default 2
     private final static int N_MEMTABLES;
 
-    // WriteBufferSize: Default 64MB
+    // WriteBufferSize: Default 16MiB
     private final static long MEMTABLE_SIZE;
+    private static final String MAX_MANIFEST_FILE_SIZE_ENV = "ROCKSDB_MAX_MANIFEST_FILE_SIZE";
+    private final long maxManifestFileSize;
 
     private final static long KB = 1024L;
     private final static long MB = KB * KB;
@@ -71,7 +76,6 @@ public class BoundedMemoryRocksDBConfig implements RocksDBConfigSetter {
         BLOCK_SIZE = getEnvLong("ROCKSDB_BLOCK_SIZE", 4 * KB);
         N_MEMTABLES = getEnvInt("ROCKSDB_N_MEMTABLES", 2);
         MEMTABLE_SIZE = getEnvLong("ROCKSDB_MEMTABLE_SIZE", 16 * MB);
-
         log.info("Initialized BoundedMemoryRocksDBConfig.  TOTAL_OFF_HEAP_MEMORY = {}, INDEX_FILTER_BLOCK_RATIO = {}," +
                 " TOTAL_MEMTABLE_MEMORY = {}, BLOCK_SIZE = {}, N_MEMTABLES = {}, MEMTABLE_SIZE = {}",
                 TOTAL_OFF_HEAP_MEMORY, INDEX_FILTER_BLOCK_RATIO, TOTAL_MEMTABLE_MEMORY, BLOCK_SIZE, N_MEMTABLES,
@@ -84,6 +88,17 @@ public class BoundedMemoryRocksDBConfig implements RocksDBConfigSetter {
             = new org.rocksdb.LRUCache(TOTAL_OFF_HEAP_MEMORY, -1, false, INDEX_FILTER_BLOCK_RATIO);
     private static final org.rocksdb.WriteBufferManager writeBufferManager
             = new org.rocksdb.WriteBufferManager(TOTAL_MEMTABLE_MEMORY, cache);
+
+    public BoundedMemoryRocksDBConfig() {
+        this(System.getenv(MAX_MANIFEST_FILE_SIZE_ENV));
+    }
+
+    BoundedMemoryRocksDBConfig(String manifestFileSize) {
+        maxManifestFileSize = parseLong(MAX_MANIFEST_FILE_SIZE_ENV, manifestFileSize, 0);
+        if (maxManifestFileSize < 0) {
+            log.warn("{} must be positive. Using the RocksDB default.", MAX_MANIFEST_FILE_SIZE_ENV);
+        }
+    }
 
     @Override
     public void setConfig(final String storeName, final Options options, final Map<String, Object> configs) {
@@ -106,6 +121,9 @@ public class BoundedMemoryRocksDBConfig implements RocksDBConfigSetter {
         tableConfig.setBlockSize(BLOCK_SIZE);
         options.setMaxWriteBufferNumber(N_MEMTABLES);
         options.setWriteBufferSize(MEMTABLE_SIZE);
+        if (maxManifestFileSize > 0) {
+            options.setMaxManifestFileSize(maxManifestFileSize);
+        }
         // Enable compression (optional). Compression can decrease the required storage
         // and increase the CPU usage of the machine. For CompressionType values, see
         // https://javadoc.io/static/org.rocksdb/rocksdbjni/6.4.6/org/rocksdb/CompressionType.html.
@@ -121,7 +139,10 @@ public class BoundedMemoryRocksDBConfig implements RocksDBConfigSetter {
     }
 
     private static long getEnvLong(String name, long defaultValue) {
-        String strValue = getEnvString(name);
+        return parseLong(name, getEnvString(name), defaultValue);
+    }
+
+    private static long parseLong(String name, String strValue, long defaultValue) {
         if (strValue == null) return defaultValue;
         try {
             return Long.parseLong(strValue);
