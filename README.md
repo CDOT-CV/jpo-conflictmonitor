@@ -95,6 +95,10 @@ of source control.
 | `CM_STREAMS_CONFIG_STATE_DIR` | `/var/lib/ode/kafka-streams` on Linux, `C:/temp/ode` on Windows, Kafka Streams default elsewhere | Local state directory. Give each application instance its own writable directory. |
 | `CM_STREAMS_CONFIG_CLEANUP_ON_STOP` | `false` | Set to `true` to delete local state on graceful shutdown. The next start may need to restore the state from Kafka. |
 
+Reusing local state after container replacement requires persistent storage. Docker Compose mounts a separate
+named volume for each Conflict Monitor service at `CM_STREAMS_CONFIG_STATE_DIR`. Keep cleanup disabled to
+reuse the state. `docker compose down` keeps the volumes, and `docker compose down --volumes` removes them.
+
 Both worker settings configure Kafka Streams' `num.stream.threads`. **A positive count for a listed topology takes precedence.**
 Uncomment the block in [application.yaml](jpo-conflictmonitor/src/main/resources/application.yaml), keep the topologies
 you want to override, and edit their `threads` values. The topology names are already filled in.
@@ -123,7 +127,7 @@ For containers, mount the YAML at `/etc/conflictmonitor/streams-overrides.yaml` 
 | `ROCKSDB_BLOCK_SIZE` | 4 KiB | Data block size in bytes. |
 | `ROCKSDB_N_MEMTABLES` | `2` | Maximum number of write buffers per column family. |
 | `ROCKSDB_MEMTABLE_SIZE` | 16 MiB | Size of an individual write buffer in bytes. |
-| `ROCKSDB_MAX_MANIFEST_FILE_SIZE` | RocksDB default | Optional metadata rotation threshold in bytes. For example, `16777216` sets a 16 MiB threshold. Rotation preserves the configured Kafka Streams state retention. |
+| `ROCKSDB_MAX_MANIFEST_FILE_SIZE` | RocksDB default | Metadata rotation threshold in bytes. Use `0` for the RocksDB default or, for example, `16777216` for 16 MiB. Rotation preserves Kafka Streams state retention. |
 
 #### Deployment guides
 
