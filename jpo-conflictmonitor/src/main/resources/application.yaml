@@ -23,7 +23,7 @@ streams-config-replication-factor: ${CM_STREAMS_CONFIG_REPLICATION_FACTOR:1}
 streams-config-acks: ${CM_STREAMS_CONFIG_ACKS:1}
 # Default Kafka Streams num.stream.threads per standalone topology in this process.
 # A matching positive threads entry in streams.config.topologies below takes precedence.
-streams-config-num-stream-threads: ${CM_STREAMS_CONFIG_NUM_STREAM_THREADS:1}
+streams-config-num-stream-threads: ${CM_STREAMS_CONFIG_NUM_STREAM_THREADS:4}
 streams-config-cleanup-on-stop: ${CM_STREAMS_CONFIG_CLEANUP_ON_STOP:false}
 streams-config-cache-max-bytes-buffering: ${CM_STREAMS_CONFIG_CACHE_MAX_BYTES_BUFFERING:1048576}
 streams-config-commit-interval-ms: ${CM_STREAMS_CONFIG_COMMIT_INTERVAL_MS:100}
@@ -35,8 +35,10 @@ streams-config-linger-ms: ${CM_STREAMS_CONFIG_LINGER_MS:50}
 streams-config-batch-size: ${CM_STREAMS_CONFIG_BATCH_SIZE:16384}
 streams-config-topology-optimization: ${CM_STREAMS_CONFIG_TOPOLOGY_OPTIMIZATION:all}
 
-# Optional per-topology overrides. To customize worker counts, uncomment the block,
-# keep the entries you want to override, and set their threads to positive values.
+# For high BSM traffic, consider 10 threads for intersectionEvent if its Kafka Streams
+# task count and available CPU support the extra parallelism.
+# To set overrides, uncomment the block and keep only the entries you need.
+# The former bundled counts below are available for reference.
 # streams:
 #   config:
 #     topologies:

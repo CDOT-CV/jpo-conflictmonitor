@@ -90,7 +90,7 @@ of source control.
 
 | Setting | Default | Purpose |
 | --- | --- | --- |
-| `CM_STREAMS_CONFIG_NUM_STREAM_THREADS` | `1` | Default number of stream workers per standalone topology per instance. |
+| `CM_STREAMS_CONFIG_NUM_STREAM_THREADS` | `4` | Default number of stream workers per standalone topology per instance. |
 | `streams.config.topologies` | Empty | Overrides the worker count for the named Conflict Monitor topologies. |
 | `CM_STREAMS_CONFIG_STATE_DIR` | `/var/lib/ode/kafka-streams` on Linux, `C:/temp/ode` on Windows, Kafka Streams default elsewhere | Local state directory. Give each application instance its own writable directory. |
 | `CM_STREAMS_CONFIG_CLEANUP_ON_STOP` | `false` | Set to `true` to delete local state on graceful shutdown. The next start may need to restore the state from Kafka. |
@@ -100,17 +100,17 @@ named volume for each Conflict Monitor service at `CM_STREAMS_CONFIG_STATE_DIR`.
 reuse the state. `docker compose down` keeps the volumes, and `docker compose down --volumes` removes them.
 
 Both worker settings configure Kafka Streams' `num.stream.threads`. **A positive count for a listed topology takes precedence.**
-Uncomment the block in [application.yaml](jpo-conflictmonitor/src/main/resources/application.yaml), keep the topologies
-you want to override, and edit their `threads` values. The topology names are already filled in.
-With `CM_STREAMS_CONFIG_NUM_STREAM_THREADS=4`, this example gives `intersectionEvent` two workers per instance
-and every other standalone topology four.
+Uncomment and edit the list in [application.yaml](jpo-conflictmonitor/src/main/resources/application.yaml) or
+supply it in external configuration. For heavier BSM traffic, consider ten workers for `intersectionEvent`
+if the available Kafka Streams tasks and CPU support the added parallelism. Other topologies inherit the
+shared default.
 
 ```yaml
 streams:
   config:
     topologies:
       - topology: intersectionEvent
-        threads: 2
+        threads: 10
 ```
 
 For containers, mount the YAML at `/etc/conflictmonitor/streams-overrides.yaml` and set

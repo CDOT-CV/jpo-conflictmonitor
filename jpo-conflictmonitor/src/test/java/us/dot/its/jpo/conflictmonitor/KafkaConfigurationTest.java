@@ -26,6 +26,13 @@ public class KafkaConfigurationTest {
     private ConflictMonitorProperties properties;
 
     @Test
+    public void testIntersectionEventInheritsSharedWorkerCount() {
+        var defaultThreads = properties.createStreamProperties("testStream").get(StreamsConfig.NUM_STREAM_THREADS_CONFIG);
+        assertThat(properties.createStreamProperties("intersectionEvent").get(StreamsConfig.NUM_STREAM_THREADS_CONFIG),
+                equalTo(defaultThreads));
+    }
+
+    @Test
     public void testStateDirectoryDefaults() {
         String expected = null;
         if (SystemUtils.IS_OS_LINUX) {
