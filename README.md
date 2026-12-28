@@ -127,7 +127,9 @@ For containers, mount the YAML at `/etc/conflictmonitor/streams-overrides.yaml` 
 | `ROCKSDB_BLOCK_SIZE` | 4 KiB | Data block size in bytes. |
 | `ROCKSDB_N_MEMTABLES` | `2` | Maximum number of write buffers per column family. |
 | `ROCKSDB_MEMTABLE_SIZE` | 16 MiB | Size of an individual write buffer in bytes. |
-| `ROCKSDB_MAX_MANIFEST_FILE_SIZE` | RocksDB default | Metadata rotation threshold in bytes. Use `0` for the RocksDB default or, for example, `16777216` for 16 MiB. Rotation preserves Kafka Streams state retention. |
+| `ROCKSDB_MAX_MANIFEST_FILE_SIZE` | 16 MiB | Metadata rotation threshold in bytes. Set to `0` to use the RocksDB default. Rotation preserves Kafka Streams state retention. |
+
+RocksDB preallocates 64 KiB per manifest to reduce disk usage across local stores.
 
 #### Deployment guides
 

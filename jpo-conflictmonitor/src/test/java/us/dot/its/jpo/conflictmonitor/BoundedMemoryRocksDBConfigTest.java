@@ -14,10 +14,10 @@ class BoundedMemoryRocksDBConfigTest {
     @ParameterizedTest
     @CsvSource({
             "16777216, 16777216",
-            ", ",
+            ", 16777216",
             "0, ",
             "-1, ",
-            "invalid, "
+            "invalid, 16777216"
     })
     void appliesOnlyPositiveManifestThresholds(String value, Long expectedBytes) {
         var config = new BoundedMemoryRocksDBConfig(value);
@@ -26,6 +26,7 @@ class BoundedMemoryRocksDBConfigTest {
             config.setConfig("test-store", options, Map.of());
 
             assertEquals(expected, options.maxManifestFileSize());
+            assertEquals(65536L, options.manifestPreallocationSize());
         }
     }
 }
