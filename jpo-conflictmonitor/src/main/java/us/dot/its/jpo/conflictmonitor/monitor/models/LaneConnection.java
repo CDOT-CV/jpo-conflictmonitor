@@ -29,9 +29,9 @@ public class LaneConnection {
     private LineString connectingPath;
     private LineString egressPath;
 
-    private GeometryFactory geometryFactory;
+    private final GeometryFactory geometryFactory;
     private int signalGroup;
-    private int interpolationPoints;
+    private final int interpolationPoints;
     public final static int DEFAULT_INTERPOLATION_POINTS = 10;
 
     public LaneConnection() {

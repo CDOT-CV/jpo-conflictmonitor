@@ -22,7 +22,7 @@ public class BsmAggregator {
      * In-line class definition of a comparator used for sorting ProcessedBsm<Point>
      * objects by time.
      */
-    private Comparator<ProcessedBsm<Point>> bsmComparator = new Comparator<>() {
+    private final Comparator<ProcessedBsm<Point>> bsmComparator = new Comparator<>() {
 
         /**
          * This is a comparison function which can be used to sort BSM's based upon the
