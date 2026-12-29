@@ -44,7 +44,8 @@ public class GenericJsonDeserializerTest extends BaseGenericJsonDeserializerTest
     public void testDeserialize_UnknownType() {
         final String configString = getConfig(10, "no.such.Class");
         try (GenericJsonDeserializer<DefaultConfig<?>> deserializer = new GenericJsonDeserializer<>(DefaultConfig.class)) {
-            var ex = assertThrows(RuntimeException.class, () -> deserializer.deserialize("test", configString.getBytes()));
+            final byte[] data = configString.getBytes();
+            var ex = assertThrows(RuntimeException.class, () -> deserializer.deserialize("test", data));
             assertThat("cause", ex.getCause(), instanceOf(ClassNotFoundException.class));
             assertThat("message", ex.getMessage(), containsString("topic test"));
         }
@@ -54,7 +55,8 @@ public class GenericJsonDeserializerTest extends BaseGenericJsonDeserializerTest
     public void testDeserialize_MalformedJson() {
         final String configString = "{ \"type\": ";
         try (GenericJsonDeserializer<DefaultConfig<?>> deserializer = new GenericJsonDeserializer<>(DefaultConfig.class)) {
-            var ex = assertThrows(RuntimeException.class, () -> deserializer.deserialize("test", configString.getBytes()));
+            final byte[] data = configString.getBytes();
+            var ex = assertThrows(RuntimeException.class, () -> deserializer.deserialize("test", data));
             assertThat("cause", ex.getCause(), instanceOf(JacksonException.class));
         }
     }
@@ -64,7 +66,8 @@ public class GenericJsonDeserializerTest extends BaseGenericJsonDeserializerTest
     public void testDeserialize_NoType(String configString) {
         // A non-null payload without a type must not deserialize to null, which would be a tombstone
         try (GenericJsonDeserializer<DefaultConfig<?>> deserializer = new GenericJsonDeserializer<>(DefaultConfig.class)) {
-            var ex = assertThrows(RuntimeException.class, () -> deserializer.deserialize("test", configString.getBytes()));
+            final byte[] data = configString.getBytes();
+            var ex = assertThrows(RuntimeException.class, () -> deserializer.deserialize("test", data));
             assertThat("message", ex.getMessage(), containsString("Missing type"));
             assertThat("message", ex.getMessage(), containsString("topic test"));
         }
@@ -75,7 +78,8 @@ public class GenericJsonDeserializerTest extends BaseGenericJsonDeserializerTest
     public void testDeserialize_EmptyInput(String configString) {
         // Empty content must not deserialize to null, which would be a tombstone
         try (GenericJsonDeserializer<DefaultConfig<?>> deserializer = new GenericJsonDeserializer<>(DefaultConfig.class)) {
-            var ex = assertThrows(RuntimeException.class, () -> deserializer.deserialize("test", configString.getBytes()));
+            final byte[] data = configString.getBytes();
+            var ex = assertThrows(RuntimeException.class, () -> deserializer.deserialize("test", data));
             assertThat("message", ex.getMessage(), containsString("No content"));
         }
     }
