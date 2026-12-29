@@ -157,13 +157,13 @@ public class ConfigTopologyTest {
             defaultTopic.pipeInput(key, defaultConfig);
             intersectionTopic.pipeInput(intersectionKey, intersectionConfig);
             var mergedStore = driver.getKeyValueStore(mergedStateStore);
-            var intersectionStore = driver.getKeyValueStore(intersectionStateStore);
+            var intersectionKvStore = driver.getKeyValueStore(intersectionStateStore);
 
             for (String payload : new String[] { "", "   ", "{}", "[]", "{\"key\":\"key\"}" }) {
                 rawDefaultTopic.pipeInput(key, payload.getBytes());
                 rawIntersectionTopic.pipeInput(intersectionKey, payload.getBytes());
                 assertThat("default config kept after " + payload, mergedStore.get(key), equalTo(defaultConfig));
-                assertThat("intersection config kept after " + payload, intersectionStore.get(intersectionKey),
+                assertThat("intersection config kept after " + payload, intersectionKvStore.get(intersectionKey),
                         equalTo(intersectionConfig));
             }
 
@@ -171,7 +171,7 @@ public class ConfigTopologyTest {
             rawDefaultTopic.pipeInput(key, (byte[]) null);
             rawIntersectionTopic.pipeInput(intersectionKey, (byte[]) null);
             assertThat("default config deleted", mergedStore.get(key), nullValue());
-            assertThat("intersection config deleted", intersectionStore.get(intersectionKey), nullValue());
+            assertThat("intersection config deleted", intersectionKvStore.get(intersectionKey), nullValue());
         }
     }
 
