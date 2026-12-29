@@ -1,5 +1,6 @@
 package us.dot.its.jpo.conflictmonitor.monitor.serialization.deserialization;
 
+import org.apache.kafka.common.errors.SerializationException;
 import org.apache.kafka.common.serialization.Deserializer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -45,7 +46,7 @@ public class GenericJsonDeserializer<T> implements Deserializer<T> {
                 String reason = node.isMissingNode() ? "No content" : "Missing type";
                 String errMsg = String.format("Exception deserializing for topic %s: %s", topic, reason);
                 logger.error(errMsg);
-                throw new RuntimeException(errMsg);
+                throw new SerializationException(errMsg);
             }
             String type = node.get("type").asString();
             // Only allow-listed config types; never Class.forName on untrusted input.
@@ -55,7 +56,7 @@ public class GenericJsonDeserializer<T> implements Deserializer<T> {
         } catch (JacksonException | IllegalArgumentException e) {
             String errMsg = String.format("Exception deserializing for topic %s: %s", topic, e.getMessage());
             logger.error(errMsg, e);
-            throw new RuntimeException(errMsg, e);
+            throw new SerializationException(errMsg, e);
         } 
     }
     

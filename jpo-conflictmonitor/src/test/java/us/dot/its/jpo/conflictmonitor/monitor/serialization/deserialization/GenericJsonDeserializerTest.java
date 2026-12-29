@@ -47,7 +47,10 @@ public class GenericJsonDeserializerTest extends BaseGenericJsonDeserializerTest
     public void testDeserialize_DisallowedTypeIsNotLoaded() {
         String configString = getConfig("{}", GadgetProbe.Target.class.getName());
         try (GenericJsonDeserializer<DefaultConfig<?>> deserializer = new GenericJsonDeserializer<>(DefaultConfig.class)) {
-            assertThrows(RuntimeException.class, () -> deserializer.deserialize("test", configString.getBytes()));
+            final byte[] data = configString.getBytes();
+            var ex = assertThrows(RuntimeException.class, () -> deserializer.deserialize("test", data));
+            assertThat("cause", ex.getCause(), instanceOf(IllegalArgumentException.class));
+            assertThat("message", ex.getMessage(), containsString("topic test"));
         }
         assertThat("static initializer ran", GadgetProbe.INITIALIZED.get(), is(false));
     }
@@ -56,7 +59,10 @@ public class GenericJsonDeserializerTest extends BaseGenericJsonDeserializerTest
     public void testDeserialize_UnknownType() {
         String configString = getConfig(1, "does.not.Exist");
         try (GenericJsonDeserializer<DefaultConfig<?>> deserializer = new GenericJsonDeserializer<>(DefaultConfig.class)) {
-            assertThrows(RuntimeException.class, () -> deserializer.deserialize("test", configString.getBytes()));
+            final byte[] data = configString.getBytes();
+            var ex = assertThrows(RuntimeException.class, () -> deserializer.deserialize("test", data));
+            assertThat("cause", ex.getCause(), instanceOf(IllegalArgumentException.class));
+            assertThat("message", ex.getMessage(), containsString("topic test"));
         }
     }
 
@@ -74,7 +80,8 @@ public class GenericJsonDeserializerTest extends BaseGenericJsonDeserializerTest
     public void testDeserialize_MalformedJson() {
         final String configString = "{ \"type\": ";
         try (GenericJsonDeserializer<DefaultConfig<?>> deserializer = new GenericJsonDeserializer<>(DefaultConfig.class)) {
-            var ex = assertThrows(RuntimeException.class, () -> deserializer.deserialize("test", configString.getBytes()));
+            final byte[] data = configString.getBytes();
+            var ex = assertThrows(RuntimeException.class, () -> deserializer.deserialize("test", data));
             assertThat("cause", ex.getCause(), instanceOf(JacksonException.class));
         }
     }
@@ -84,7 +91,8 @@ public class GenericJsonDeserializerTest extends BaseGenericJsonDeserializerTest
     public void testDeserialize_NoType(String configString) {
         // A non-null payload without a type must not deserialize to null, which would be a tombstone
         try (GenericJsonDeserializer<DefaultConfig<?>> deserializer = new GenericJsonDeserializer<>(DefaultConfig.class)) {
-            var ex = assertThrows(RuntimeException.class, () -> deserializer.deserialize("test", configString.getBytes()));
+            final byte[] data = configString.getBytes();
+            var ex = assertThrows(RuntimeException.class, () -> deserializer.deserialize("test", data));
             assertThat("message", ex.getMessage(), containsString("Missing type"));
             assertThat("message", ex.getMessage(), containsString("topic test"));
         }
@@ -95,7 +103,8 @@ public class GenericJsonDeserializerTest extends BaseGenericJsonDeserializerTest
     public void testDeserialize_EmptyInput(String configString) {
         // Empty content must not deserialize to null, which would be a tombstone
         try (GenericJsonDeserializer<DefaultConfig<?>> deserializer = new GenericJsonDeserializer<>(DefaultConfig.class)) {
-            var ex = assertThrows(RuntimeException.class, () -> deserializer.deserialize("test", configString.getBytes()));
+            final byte[] data = configString.getBytes();
+            var ex = assertThrows(RuntimeException.class, () -> deserializer.deserialize("test", data));
             assertThat("message", ex.getMessage(), containsString("No content"));
         }
     }

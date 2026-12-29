@@ -29,9 +29,9 @@ public class LaneConnection {
     private LineString connectingPath;
     private LineString egressPath;
 
-    private GeometryFactory geometryFactory;
+    private final GeometryFactory geometryFactory;
     private int signalGroup;
-    private int interpolationPoints;
+    private final int interpolationPoints;
     public final static int DEFAULT_INTERPOLATION_POINTS = 10;
 
     public LaneConnection() {
@@ -230,25 +230,29 @@ public class LaneConnection {
     public Coordinate getNodeXY(NodeOffsetPointXY nodeOffset) {
         if (nodeOffset.getNode_XY1() != null) {
             var n = nodeOffset.getNode_XY1();
-            return new Coordinate(n.getX().getValue(), n.getY().getValue());
+            return toCoordinate(n.getX().getValue(), n.getY().getValue());
         } else if (nodeOffset.getNode_XY2() != null) {
             var n = nodeOffset.getNode_XY2();
-            return new Coordinate(n.getX().getValue(), n.getY().getValue());
+            return toCoordinate(n.getX().getValue(), n.getY().getValue());
         } else if (nodeOffset.getNode_XY3() != null) {
             var n = nodeOffset.getNode_XY3();
-            return new Coordinate(n.getX().getValue(), n.getY().getValue());
+            return toCoordinate(n.getX().getValue(), n.getY().getValue());
         } else if (nodeOffset.getNode_XY4() != null) {
             var n = nodeOffset.getNode_XY4();
-            return new Coordinate(n.getX().getValue(), n.getY().getValue());
+            return toCoordinate(n.getX().getValue(), n.getY().getValue());
         } else if (nodeOffset.getNode_XY5() != null) {
             var n = nodeOffset.getNode_XY5();
-            return new Coordinate(n.getX().getValue(), n.getY().getValue());
+            return toCoordinate(n.getX().getValue(), n.getY().getValue());
         } else if (nodeOffset.getNode_XY6() != null) {
             var n = nodeOffset.getNode_XY6();
-            return new Coordinate(n.getX().getValue(), n.getY().getValue());
+            return toCoordinate(n.getX().getValue(), n.getY().getValue());
         } else {
             return null;
         }
+    }
+
+    private static Coordinate toCoordinate(long x, long y) {
+        return new Coordinate((double) x, (double) y);
     }
 
     public void printLineStringAsCSV(LineString lstring) {

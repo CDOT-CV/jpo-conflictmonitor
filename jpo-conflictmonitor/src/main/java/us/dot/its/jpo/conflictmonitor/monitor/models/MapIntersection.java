@@ -30,7 +30,7 @@ public class MapIntersection {
     private static final Logger logger = LoggerFactory.getLogger(MapIntersection.class);
 
     /** The intersection geometry as defined in the MAP message. */
-    private IntersectionGeometry intersectionGeometry;
+    private final IntersectionGeometry intersectionGeometry;
 
     /** List of lane connections within the intersection. */
     @Getter private ArrayList<LaneConnection> laneConnections = new ArrayList<>();
