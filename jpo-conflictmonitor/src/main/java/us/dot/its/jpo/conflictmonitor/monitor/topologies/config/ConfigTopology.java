@@ -475,6 +475,12 @@ public class ConfigTopology
 
 
 
+        restoreDefaultConfigs();
+        restoreIntersectionConfigs();
+        logger.info("Finished initializing config properties");
+    }
+
+    private void restoreDefaultConfigs() {
         for (var key : defaultListeners.keySet()) {
             try {
                 var defaultConfig = getDefaultConfig(key);
@@ -486,6 +492,9 @@ public class ConfigTopology
                 logger.error("Error restoring default config for key {}", key, ex);
             }
         }
+    }
+
+    private void restoreIntersectionConfigs() {
         for (var key : intersectionListeners.keySet()) {
             for (var intersectionConfig : listIntersectionConfigs(key)) {
                 try {
@@ -496,7 +505,6 @@ public class ConfigTopology
                 }
             }
         }
-        logger.info("Finished initializing config properties");
     }
 
     
