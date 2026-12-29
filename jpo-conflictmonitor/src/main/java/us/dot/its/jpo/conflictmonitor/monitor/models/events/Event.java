@@ -118,7 +118,7 @@ public abstract class Event {
         try {
             return DateJsonMapper.getInstance().writeValueAsString(this);
         } catch (JacksonException e) {
-            logger.error(String.format("Exception serializing %s Event to JSON", eventType), e);
+            logger.error("Exception serializing {} Event to JSON", eventType, e);
         }
         return "";
     }
