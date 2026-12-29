@@ -55,6 +55,7 @@ public class ConfigTopology
     implements ConfigStreamsAlgorithm {
 
     private static final Logger logger = LoggerFactory.getLogger(ConfigTopology.class);
+    private static final String JACKSON_EXCEPTION_MESSAGE = "JacksonException: %s";
 
     KafkaTemplate<String, String> kafkaTemplate;
     
@@ -153,7 +154,7 @@ public class ConfigTopology
             try {
                 valueString = mapper.writeValueAsString(value);
             } catch (JacksonException e) {
-                result.setMessage(String.format("JacksonException: %s", e.getMessage()));
+                result.setMessage(String.format(JACKSON_EXCEPTION_MESSAGE, e.getMessage()));
                 result.setResult(ConfigUpdateResult.Result.ERROR);
                 throw new ConfigException(result, e);
             }
@@ -250,7 +251,7 @@ public class ConfigTopology
                 keyString = mapper.writeValueAsString(value.intersectionKey());
                 valueString = mapper.writeValueAsString(value);
             } catch (JacksonException e) {
-                result.setMessage(String.format("JacksonException: %s", e.getMessage()));
+                result.setMessage(String.format(JACKSON_EXCEPTION_MESSAGE, e.getMessage()));
                 result.setResult(ConfigUpdateResult.Result.ERROR);
                 throw new ConfigException(result, e);
             }
@@ -290,7 +291,7 @@ public class ConfigTopology
             try {
                 keyString = mapper.writeValueAsString(configKey);
             } catch (JacksonException e) {
-                result.setMessage(String.format("JacksonException: %s", e.getMessage()));
+                result.setMessage(String.format(JACKSON_EXCEPTION_MESSAGE, e.getMessage()));
                 result.setResult(ConfigUpdateResult.Result.ERROR);
                 throw new ConfigException(result, e);
             }
