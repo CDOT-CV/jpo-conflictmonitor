@@ -3,8 +3,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 import lombok.EqualsAndHashCode;
 import lombok.Generated;
@@ -89,7 +89,7 @@ public abstract class Config<T> {
         ObjectMapper mapper = DateJsonMapper.getInstance();
         try {
             return mapper.writeValueAsString(this);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             logger.error("Exception serializing JSON", e);
         }
         return "";

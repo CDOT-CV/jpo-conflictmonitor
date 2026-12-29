@@ -1,7 +1,7 @@
 package us.dot.its.jpo.conflictmonitor.monitor.utils;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.builder.DiffResult;
 import org.junit.jupiter.api.Test;
@@ -19,7 +19,7 @@ public class RtcmUtilsTest {
 
 
     @Test
-    public void testCompare_Different() throws JsonProcessingException {
+    public void testCompare_Different() throws JacksonException {
         ProcessedRTCM rtcm1 = getProcessedRTCM("processed-rtcm.json");
         ProcessedRTCM rtcm2 = getProcessedRTCM("processed-rtcm-different-value-same-msg-cnt.json");
         DiffResult<ProcessedRTCM> diffs = RtcmUtils.compare(rtcm1, rtcm2);
@@ -30,7 +30,7 @@ public class RtcmUtilsTest {
     }
 
     @Test
-    public void testCompare_Same() throws JsonProcessingException {
+    public void testCompare_Same() throws JacksonException {
         ProcessedRTCM rtcm1 = getProcessedRTCM("processed-rtcm.json");
         ProcessedRTCM rtcm1copy = getProcessedRTCM("processed-rtcm-same-value-different-msg-cnt.json");
         DiffResult<ProcessedRTCM> diffs = RtcmUtils.compare(rtcm1, rtcm1copy);
@@ -44,7 +44,7 @@ public class RtcmUtilsTest {
     private static final String RESOURCE_PATH = "/us/dot/its/jpo/conflictmonitor/monitor/utils/";
 
 
-    private static ProcessedRTCM getProcessedRTCM(final String resourceName) throws JsonProcessingException {
+    private static ProcessedRTCM getProcessedRTCM(final String resourceName) throws JacksonException {
         String spatStr = ResourceUtils.loadResource(RESOURCE_PATH + resourceName);
         ObjectMapper mapper = DateJsonMapper.getInstance();
         return mapper.readValue(spatStr, ProcessedRTCM.class);

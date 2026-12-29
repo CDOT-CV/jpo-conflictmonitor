@@ -1,6 +1,6 @@
 package us.dot.its.jpo.conflictmonitor.monitor.models;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
+import tools.jackson.core.JacksonException;
 import lombok.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -149,7 +149,7 @@ public class IntersectionRegion implements Comparable<IntersectionRegion> {
         var mapper = DateJsonMapper.getInstance();
         try {
             return mapper.writeValueAsString(this);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             logger.error("Error converting IntersectionKey to JSON", e);
             return "";
         }

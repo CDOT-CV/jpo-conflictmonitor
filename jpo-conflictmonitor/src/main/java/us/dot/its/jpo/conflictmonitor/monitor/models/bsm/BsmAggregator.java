@@ -3,8 +3,8 @@ package us.dot.its.jpo.conflictmonitor.monitor.models.bsm;
 import java.util.ArrayList;
 
 import java.util.Comparator;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 import lombok.Getter;
 import lombok.Setter;
@@ -22,7 +22,7 @@ public class BsmAggregator {
      * In-line class definition of a comparator used for sorting ProcessedBsm<Point>
      * objects by time.
      */
-    private Comparator<ProcessedBsm<Point>> bsmComparator = new Comparator<>() {
+    private final Comparator<ProcessedBsm<Point>> bsmComparator = new Comparator<>() {
 
         /**
          * This is a comparison function which can be used to sort BSM's based upon the
@@ -83,7 +83,7 @@ public class BsmAggregator {
         String testReturn = "";
         try {
             testReturn = (mapper.writeValueAsString(this));
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             System.out.println(e);
         }
         return testReturn;

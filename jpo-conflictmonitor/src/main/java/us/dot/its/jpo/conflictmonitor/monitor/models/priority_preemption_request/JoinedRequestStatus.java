@@ -1,6 +1,6 @@
 package us.dot.its.jpo.conflictmonitor.monitor.models.priority_preemption_request;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
+import tools.jackson.core.JacksonException;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -87,7 +87,7 @@ public class JoinedRequestStatus {
     public String toString() {
         try {
             return DateJsonMapper.getInstance().writeValueAsString(this);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             log.error("Exception serializing to JSON", e);
         }
         return "";

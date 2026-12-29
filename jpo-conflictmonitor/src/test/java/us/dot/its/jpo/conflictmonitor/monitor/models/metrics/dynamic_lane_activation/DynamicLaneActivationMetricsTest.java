@@ -1,7 +1,7 @@
 package us.dot.its.jpo.conflictmonitor.monitor.models.metrics.dynamic_lane_activation;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.Test;
 import us.dot.its.jpo.geojsonconverter.DateJsonMapper;
@@ -33,7 +33,7 @@ public class DynamicLaneActivationMetricsTest {
     final Duration interval = Duration.ofMinutes(10);
 
     @Test
-    public void testSerializeDynamicLaneActivationMetrics() throws JsonProcessingException {
+    public void testSerializeDynamicLaneActivationMetrics() throws JacksonException {
         DynamicLaneActivationMetrics metrics = createMetrics(source, intersectionID, roadRegulatorID, startTime, endTime, interval);
         String serialized = mapper.writeValueAsString(metrics);
         log.info(serialized);

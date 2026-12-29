@@ -1,7 +1,7 @@
 package us.dot.its.jpo.conflictmonitor.monitor.models.events.timestamp_delta;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.fasterxml.jackson.core.JsonProcessingException;
+import tools.jackson.core.JacksonException;
 import lombok.*;
 import lombok.extern.slf4j.Slf4j;
 import us.dot.its.jpo.geojsonconverter.DateJsonMapper;
@@ -65,7 +65,7 @@ public class TimestampDelta {
     public String toString() {
         try {
             return DateJsonMapper.getInstance().writeValueAsString(this);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             log.error("Exception serializing TimestampDelta Event to JSON", e);
         }
         return "";

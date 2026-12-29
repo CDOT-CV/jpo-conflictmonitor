@@ -50,9 +50,9 @@
             </exclusions>
         </dependency>
         <dependency>
-            <groupId>usdot.jpo.ode</groupId>
+            <groupId>io.github.cdot-cv</groupId>
             <artifactId>jpo-geojsonconverter</artifactId>
-            <version>4.0.0-alpha1</version>
+            <version>4.0.0-alpha3</version>
             <exclusions>
                 <exclusion>
                     <groupId>org.springframework.boot</groupId>
@@ -89,11 +89,6 @@
             <groupId>com.google.guava</groupId>
             <artifactId>guava</artifactId>
             <version>33.6.0-jre</version>
-        </dependency>
-        <dependency>
-            <groupId>com.fasterxml.jackson.datatype</groupId>
-            <artifactId>jackson-datatype-jsr310</artifactId>
-            <version>2.21.3</version>
         </dependency>
         <dependency>
             <groupId>org.apache.commons</groupId>

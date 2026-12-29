@@ -1,7 +1,7 @@
 package us.dot.its.jpo.conflictmonitor.monitor.topologies;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JavaType;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JavaType;
 import org.apache.kafka.common.serialization.StringDeserializer;
 import org.apache.kafka.streams.StreamsBuilder;
 import org.apache.kafka.streams.Topology;
@@ -49,7 +49,7 @@ public class MessageIngestTopologyTest {
 
 
     @Test
-    public void testMessageIngestTopology() throws JsonProcessingException {
+    public void testMessageIngestTopology() throws JacksonException {
 
         // Test this plugin separately, mock it here
         var spatTransitionTopology = mock(EventStateProgressionTopology.class);
@@ -130,18 +130,18 @@ public class MessageIngestTopologyTest {
         return params;
     }
 
-    ProcessedMap<LineString> getProcessedMap() throws JsonProcessingException {
+    ProcessedMap<LineString> getProcessedMap() throws JacksonException {
         var mapper = DateJsonMapper.getInstance();
         JavaType javaType = mapper.getTypeFactory().constructParametricType(ProcessedMap.class, LineString.class);
         return mapper.readValue(ProcessedMap, javaType);
     }
 
-    ProcessedSpat getProcessedSpat() throws JsonProcessingException {
+    ProcessedSpat getProcessedSpat() throws JacksonException {
         var mapper = DateJsonMapper.getInstance();
         return mapper.readValue(ProcessedSpat, ProcessedSpat.class);
     }
 
-    ProcessedBsm<Point> getBsm() throws JsonProcessingException  {
+    ProcessedBsm<Point> getBsm() throws JacksonException  {
         var mapper = DateJsonMapper.getInstance();
         final JavaType bsmGeoJsonType = mapper.getTypeFactory().constructParametricType(ProcessedBsm.class, Point.class);
         return mapper.readValue(BSM, bsmGeoJsonType);

@@ -7,8 +7,8 @@ import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 import us.dot.its.jpo.conflictmonitor.monitor.models.EventAssessment;
 import us.dot.its.jpo.conflictmonitor.monitor.models.events.StopLinePassageEvent;
@@ -145,7 +145,7 @@ public class StopLinePassageAggregator {
         String testReturn = "";
         try {
             testReturn = (mapper.writeValueAsString(this));
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             System.out.println(e);
         }
         return testReturn;

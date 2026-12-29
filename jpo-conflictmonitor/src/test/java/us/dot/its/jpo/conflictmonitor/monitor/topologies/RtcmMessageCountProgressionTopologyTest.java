@@ -1,9 +1,9 @@
 package us.dot.its.jpo.conflictmonitor.monitor.topologies;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.streams.KeyValue;
 import org.apache.kafka.streams.Topology;
@@ -100,7 +100,7 @@ public class RtcmMessageCountProgressionTopologyTest {
     @ParameterizedTest(name = "{index}: buf={0} grace={1} check={2} msgCntA={3} msgCntB={4} propA={5} propB={6}")
     @MethodSource("testParams")
     public void testRtcmMessageCountTopology(int bufferTimeMs, int bufferGracePeriodMs, int checkIntervalMs,
-                                              int msgCntA, int msgCntB, double propA, double propB) throws JsonProcessingException {
+                                              int msgCntA, int msgCntB, double propA, double propB) throws JacksonException {
         this.bufferTimeMs = bufferTimeMs;
         this.bufferGracePeriodMs = bufferGracePeriodMs;
         this.checkIntervalMs = checkIntervalMs;
@@ -208,7 +208,7 @@ public class RtcmMessageCountProgressionTopologyTest {
     }
 
 
-    private ProcessedRTCM getProcessedRTCM_type1004(final int msgCnt, final double prange, final long timestamp) throws JsonProcessingException {
+    private ProcessedRTCM getProcessedRTCM_type1004(final int msgCnt, final double prange, final long timestamp) throws JacksonException {
         ProcessedRTCM rtcm = loadProcessedRTCM("processed-rtcm-with-1004.json");
         rtcm.getProperties().setMsgCnt(msgCnt);
         rtcm.getProperties().setUtcTime(timestamp);
@@ -224,7 +224,7 @@ public class RtcmMessageCountProgressionTopologyTest {
 
     private static final String RESOURCE_PATH = "/us/dot/its/jpo/conflictmonitor/monitor/utils/";
 
-    private static ProcessedRTCM loadProcessedRTCM(final String resourceName) throws JsonProcessingException {
+    private static ProcessedRTCM loadProcessedRTCM(final String resourceName) throws JacksonException {
         String spatStr = ResourceUtils.loadResource(RESOURCE_PATH + resourceName);
         ObjectMapper mapper = DateJsonMapper.getInstance();
         return mapper.readValue(spatStr, ProcessedRTCM.class);

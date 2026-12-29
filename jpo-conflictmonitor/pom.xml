@@ -17,7 +17,7 @@
   <url>http://maven.apache.org</url>
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <geotools.version>29.6</geotools.version>
+    <geotools.version>35.2</geotools.version>
     <sonar.organization>usdot-jpo-ode</sonar.organization>
     <sonar.host.url>https://sonarcloud.io</sonar.host.url>
     <!-- <maven.deploy.skip>false</maven.deploy.skip> -->
@@ -116,9 +116,9 @@
 
     <!-- Module Dependencies -->
     <dependency>
-      <groupId>usdot.jpo.ode</groupId>
+      <groupId>io.github.cdot-cv</groupId>
       <artifactId>jpo-geojsonconverter</artifactId>
-      <version>4.0.0-alpha1</version>
+      <version>4.0.0-alpha3</version>
       <!-- Exclude kafka-streams/kafka-clients so this project's own pinned versions stay
            authoritative if they and geojsonconverter's versions ever diverge -->
       <exclusions>
@@ -174,7 +174,7 @@
     </dependency>
     <dependency>
       <groupId>org.geotools</groupId>
-      <artifactId>gt-opengis</artifactId>
+      <artifactId>gt-api</artifactId>
       <version>${geotools.version}</version>
     </dependency>
 
@@ -197,12 +197,6 @@
       <artifactId>commons-io</artifactId>
       <version>2.18.0</version>
       <scope>test</scope>
-    </dependency>
-
-    <dependency>
-      <groupId>com.fasterxml.jackson.datatype</groupId>
-      <artifactId>jackson-datatype-jsr310</artifactId>
-      <version>2.14.2</version>
     </dependency>
 
     <dependency>

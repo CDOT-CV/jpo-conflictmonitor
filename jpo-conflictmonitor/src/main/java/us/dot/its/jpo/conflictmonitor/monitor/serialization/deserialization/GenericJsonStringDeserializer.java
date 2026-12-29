@@ -1,20 +1,23 @@
 package us.dot.its.jpo.conflictmonitor.monitor.serialization.deserialization;
 
-import com.fasterxml.jackson.core.JacksonException;
-import com.fasterxml.jackson.core.JsonParser;
-import com.fasterxml.jackson.databind.*;
 import lombok.extern.slf4j.Slf4j;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.JsonParser;
+import tools.jackson.databind.DatabindException;
+import tools.jackson.databind.DeserializationContext;
+import tools.jackson.databind.JavaType;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ValueDeserializer;
+import tools.jackson.databind.json.JsonMapper;
 import us.dot.its.jpo.geojsonconverter.DateJsonMapper;
-
-import java.io.IOException;
 
 /**
  * Generic JSON deserializer for REST controllers, deserializes from string.
  */
 @Slf4j
-public class GenericJsonStringDeserializer<T> extends JsonDeserializer<T> {
+public class GenericJsonStringDeserializer<T> extends ValueDeserializer<T> {
 
-    protected final ObjectMapper mapper = DateJsonMapper.getInstance();
+    protected final JsonMapper mapper = DateJsonMapper.getInstance();
 
     final Class<?> genericClass;
 
@@ -24,17 +27,17 @@ public class GenericJsonStringDeserializer<T> extends JsonDeserializer<T> {
 
     @Override
     @SuppressWarnings("unchecked")
-    public T deserialize(JsonParser jsonParser, DeserializationContext deserializationContext) throws IOException, JacksonException {
+    public T deserialize(JsonParser jsonParser, DeserializationContext deserializationContext) throws JacksonException {
 
 
         JsonNode node = mapper.readTree(jsonParser);
         if (node.has("type")) {
-            String type = node.get("type").asText();
+            String type = node.get("type").asString();
             Class<?> nestedClass = null;
             try {
                 nestedClass = Class.forName(type);
             } catch (ClassNotFoundException e) {
-                throw new IOException(e);
+                throw DatabindException.from(jsonParser, String.format("Class not found for type: %s", type), e);
             }
             JavaType javaType = mapper.getTypeFactory().constructParametricType(genericClass, nestedClass);
             return (T)mapper.treeToValue(node, javaType);

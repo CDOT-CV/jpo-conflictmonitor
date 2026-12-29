@@ -17,9 +17,9 @@ import org.springframework.kafka.listener.adapter.ConsumerRecordMetadata;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ObjectNode;
 
 import us.dot.its.jpo.ode.messagesender.scriptrunner.DateJsonMapper;
 
@@ -222,7 +222,7 @@ public class KafkaListeners {
                 substituteSsmPlaceholders(node);
             }
             return mapper.writeValueAsString(node);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             return message;
         }
     }

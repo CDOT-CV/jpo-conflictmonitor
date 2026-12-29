@@ -2,8 +2,8 @@ package us.dot.its.jpo.conflictmonitor.monitor.models.assessments;
 
 import java.time.ZonedDateTime;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 import lombok.EqualsAndHashCode;
 import lombok.Generated;
@@ -85,7 +85,7 @@ public abstract class Assessment{
         String testReturn = "";
         try {
             testReturn = (mapper.writeValueAsString(this));
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             System.out.println(e);
         }
         return testReturn;

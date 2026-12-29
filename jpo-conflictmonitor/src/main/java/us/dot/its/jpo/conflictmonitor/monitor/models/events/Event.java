@@ -4,7 +4,7 @@ import java.time.ZonedDateTime;
 
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
-import com.fasterxml.jackson.core.JsonProcessingException;
+import tools.jackson.core.JacksonException;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -117,8 +117,8 @@ public abstract class Event {
     public String toString() {
         try {
             return DateJsonMapper.getInstance().writeValueAsString(this);
-        } catch (JsonProcessingException e) {
-            logger.error(String.format("Exception serializing %s Event to JSON", eventType), e);
+        } catch (JacksonException e) {
+            logger.error("Exception serializing {} Event to JSON", eventType, e);
         }
         return "";
     }

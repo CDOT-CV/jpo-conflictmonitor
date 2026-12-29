@@ -1,8 +1,8 @@
 package us.dot.its.jpo.conflictmonitor.monitor.models.bsm;
 import java.time.Instant;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 import lombok.Getter;
 import lombok.Setter;
@@ -157,7 +157,7 @@ public class MisbehaviorAggregator {
         String testReturn = "";
         try {
             testReturn = (mapper.writeValueAsString(this));
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             log.error("Error converting MisbehaviorAggregator to String", e);
         }
         return testReturn;

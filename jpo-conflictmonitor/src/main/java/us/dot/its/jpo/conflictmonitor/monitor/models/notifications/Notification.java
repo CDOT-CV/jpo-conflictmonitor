@@ -9,8 +9,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.data.annotation.Id;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 import lombok.EqualsAndHashCode;
 import lombok.Generated;
@@ -130,7 +130,7 @@ public abstract class Notification {
         String testReturn = "";
         try {
             testReturn = mapper.writeValueAsString(this);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
            logger.error("Exception serializing to json", e);
         }
         return testReturn;
