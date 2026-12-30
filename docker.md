@@ -15,8 +15,9 @@ The following sections summarize installation and setup of Docker on your machin
 Run ```docker-compose up --build -d```
 
 The default local Kafka setup uses one partition for the main Conflict Monitor input topics.
-Compose defaults to four stream workers per standalone topology. Set
-`CM_STREAMS_CONFIG_NUM_STREAM_THREADS` in `.env` to change the shared default.
+Compose defaults to four workers per standalone topology and ten for `intersectionEvent`.
+In `.env`, use `CM_STREAMS_CONFIG_NUM_STREAM_THREADS` to change the shared default and
+`CM_INTERSECTION_EVENT_NUM_STREAM_THREADS` to tune `intersectionEvent` separately.
 
 This starts the configured containers.
 

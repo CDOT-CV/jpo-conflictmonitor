@@ -35,9 +35,14 @@ streams-config-linger-ms: ${CM_STREAMS_CONFIG_LINGER_MS:50}
 streams-config-batch-size: ${CM_STREAMS_CONFIG_BATCH_SIZE:16384}
 streams-config-topology-optimization: ${CM_STREAMS_CONFIG_TOPOLOGY_OPTIMIZATION:all}
 
-# For high BSM traffic, consider 10 threads for intersectionEvent if its Kafka Streams
-# task count and available CPU support the extra parallelism.
-# To set overrides, uncomment the block and keep only the entries you need.
+# Give intersectionEvent more parallelism for heavier BSM traffic.
+streams:
+  config:
+    topologies:
+      - topology: intersectionEvent
+        threads: ${CM_INTERSECTION_EVENT_NUM_STREAM_THREADS:10}
+
+# To customize additional topologies, edit the active list above.
 # The former bundled counts below are available for reference.
 # streams:
 #   config:

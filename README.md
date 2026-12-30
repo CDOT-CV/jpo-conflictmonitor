@@ -91,7 +91,8 @@ of source control.
 | Setting | Default | Purpose |
 | --- | --- | --- |
 | `CM_STREAMS_CONFIG_NUM_STREAM_THREADS` | `4` | Default number of stream workers per standalone topology per instance. |
-| `streams.config.topologies` | Empty | Overrides the worker count for the named Conflict Monitor topologies. |
+| `CM_INTERSECTION_EVENT_NUM_STREAM_THREADS` | `10` | Worker count per instance for `intersectionEvent` in the bundled override. |
+| `streams.config.topologies` | `intersectionEvent` override | Overrides worker counts for named Conflict Monitor topologies. |
 | `CM_STREAMS_CONFIG_STATE_DIR` | `/var/lib/ode/kafka-streams` on Linux, `C:/temp/ode` on Windows, Kafka Streams default elsewhere | Local state directory. Give each application instance its own writable directory. |
 | `CM_STREAMS_CONFIG_CLEANUP_ON_STOP` | `false` | Set to `true` to delete local state on graceful shutdown. The next start may need to restore the state from Kafka. |
 
@@ -99,18 +100,17 @@ Reusing local state after container replacement requires persistent storage. Doc
 named volume for each Conflict Monitor service at `CM_STREAMS_CONFIG_STATE_DIR`. Keep cleanup disabled to
 reuse the state. `docker compose down` keeps the volumes, and `docker compose down --volumes` removes them.
 
-Both worker settings configure Kafka Streams' `num.stream.threads`. **A positive count for a listed topology takes precedence.**
-Uncomment and edit the list in [application.yaml](jpo-conflictmonitor/src/main/resources/application.yaml) or
-supply it in external configuration. For heavier BSM traffic, consider ten workers for `intersectionEvent`
-if the available Kafka Streams tasks and CPU support the added parallelism. Other topologies inherit the
-shared default.
+These settings configure Kafka Streams' `num.stream.threads`. **A positive count for a listed topology takes precedence over the shared default.**
+To use four workers for `intersectionEvent`, set `CM_INTERSECTION_EVENT_NUM_STREAM_THREADS=4`.
+To customize other topologies, edit the list in [application.yaml](jpo-conflictmonitor/src/main/resources/application.yaml)
+or supply a complete override list in external configuration.
 
 ```yaml
 streams:
   config:
     topologies:
       - topology: intersectionEvent
-        threads: 10
+        threads: 4
 ```
 
 For containers, mount the YAML at `/etc/conflictmonitor/streams-overrides.yaml` and set

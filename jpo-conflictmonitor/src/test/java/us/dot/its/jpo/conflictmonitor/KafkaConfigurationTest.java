@@ -7,7 +7,11 @@ import org.junit.jupiter.api.Test;
 import static org.hamcrest.Matchers.*;
 import static org.hamcrest.MatcherAssert.assertThat;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.AutoConfigurations;
+import org.springframework.boot.autoconfigure.context.ConfigurationPropertiesAutoConfiguration;
+import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.kafka.test.context.EmbeddedKafka;
 
 import org.springframework.test.annotation.DirtiesContext;
@@ -26,10 +30,20 @@ public class KafkaConfigurationTest {
     private ConflictMonitorProperties properties;
 
     @Test
-    public void testIntersectionEventInheritsSharedWorkerCount() {
-        var defaultThreads = properties.createStreamProperties("testStream").get(StreamsConfig.NUM_STREAM_THREADS_CONFIG);
+    public void testIntersectionEventDefaultsToTenWorkers() {
         assertThat(properties.createStreamProperties("intersectionEvent").get(StreamsConfig.NUM_STREAM_THREADS_CONFIG),
-                equalTo(defaultThreads));
+                equalTo(10));
+    }
+
+    @Test
+    public void testIntersectionEventWorkerSettingOverridesBundledDefault() {
+        new ApplicationContextRunner()
+                .withInitializer(new ConfigDataApplicationContextInitializer())
+                .withConfiguration(AutoConfigurations.of(ConfigurationPropertiesAutoConfiguration.class))
+                .withUserConfiguration(TopologyStreamsConfig.class)
+                .withPropertyValues("CM_INTERSECTION_EVENT_NUM_STREAM_THREADS=4")
+                .run(context -> assertThat(context.getBean(TopologyStreamsConfig.class).getTopologies(),
+                        contains(new TopologyStreamsConfig.TopologyConfig("intersectionEvent", 4))));
     }
 
     @Test
