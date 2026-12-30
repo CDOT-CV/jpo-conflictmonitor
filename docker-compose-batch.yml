@@ -11,10 +11,6 @@ services:
     build:
       context: ./jpo-conflictmonitor-batch-processing
       dockerfile: Dockerfile
-      args:
-        MAVEN_GITHUB_TOKEN_NAME: ${MAVEN_GITHUB_TOKEN_NAME:?error}
-        MAVEN_GITHUB_TOKEN: ${MAVEN_GITHUB_TOKEN:?error}
-        MAVEN_GITHUB_ORG: ${MAVEN_GITHUB_ORG:?error}
     image: jpo-conflictmonitor-batch-processing:latest
     restart: unless-stopped
     # Not published to the host by default. TestController's /test/** debug endpoints are

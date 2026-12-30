@@ -11,9 +11,6 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-      args:
-        MAVEN_GITHUB_TOKEN: ${MAVEN_GITHUB_TOKEN:?error}
-        MAVEN_GITHUB_ORG: ${MAVEN_GITHUB_ORG:?error}
     image: jpo-conflictmonitor:latest
     restart: ${RESTART_POLICY}
     stop_grace_period: 60s
@@ -55,9 +52,6 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-      args:
-        MAVEN_GITHUB_TOKEN: ${MAVEN_GITHUB_TOKEN:?error}
-        MAVEN_GITHUB_ORG: ${MAVEN_GITHUB_ORG:?error}
     image: jpo-conflictmonitor:latest
     restart: ${RESTART_POLICY}
     stop_grace_period: 60s
@@ -99,9 +93,6 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-      args:
-        MAVEN_GITHUB_TOKEN: ${MAVEN_GITHUB_TOKEN:?error}
-        MAVEN_GITHUB_ORG: ${MAVEN_GITHUB_ORG:?error}
     image: jpo-conflictmonitor:latest
     restart: ${RESTART_POLICY}
     stop_grace_period: 60s

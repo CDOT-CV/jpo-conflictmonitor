@@ -4,25 +4,16 @@ FROM maven:3.10-eclipse-temurin-21-alpine AS builder
 
 WORKDIR /home
 
-ARG MAVEN_GITHUB_TOKEN_NAME
-ARG MAVEN_GITHUB_TOKEN
-ARG MAVEN_GITHUB_ORG
-
-ENV MAVEN_GITHUB_TOKEN_NAME=$MAVEN_GITHUB_TOKEN_NAME
-ENV MAVEN_GITHUB_TOKEN=$MAVEN_GITHUB_TOKEN
-ENV MAVEN_GITHUB_ORG=$MAVEN_GITHUB_ORG
-
 COPY ./jpo-conflictmonitor/pom.xml ./jpo-conflictmonitor/
-COPY ./settings.xml ./jpo-conflictmonitor/
 
 # Download dependencies alone to cache them first
 WORKDIR /home/jpo-conflictmonitor
 #CMD [ "tail", "-f", "/dev/null" ]
-RUN mvn -s settings.xml dependency:resolve
+RUN mvn dependency:resolve
 
 # Copy the source code and build the conflict monitor
 COPY ./jpo-conflictmonitor/src ./src
-RUN mvn -s settings.xml install -DskipTests
+RUN mvn install -DskipTests
 
 FROM amazoncorretto:21-al2023
 
