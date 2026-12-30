@@ -80,29 +80,69 @@ The JPO-ConflictMonitor is a micro service that runs as an independent applicati
 
 ### Tips and Advice
 
-Read the following guides to familiarize yourself with ConflictMonitors's Docker and the ODE managed Kafka modules. The `jpo-utils` repository is referenced as a submodule and handles managing the base application that the conflict monitor relies on such as kafka, kafka-connect, and MongoDB.
+#### Configuration
 
-- [Docker README](docker.md)
-- [ODE Kafka README](https://github.com/usdot-jpo-ode/jpo-ode/blob/dev/kafka.md)
-- [GEOJSON Converter README](https://raw.githubusercontent.com/usdot-jpo-ode/jpo-geojsonconverter/develop/README.md)
-- [JPO Utils README](https://github.com/usdot-jpo-ode/jpo-utils)
+Set deployment values such as the Kafka broker address through environment variables. Configure individual
+processing modules in the application's resource configuration. For Docker Compose, rename `sample.env` to
+`.env` and configure the [jpo-utils environment file](jpo-utils/sample.env) as well. Keep both `.env` files out
+of source control.
 
-**Installation and Deployment:**
+#### Kafka Streams
 
-- Docker builds may fail if you are on a corporate network due to DNS resolution errors.
-- Windows users may find more information on installing and using Docker [here](https://github.com/usdot-jpo-ode/jpo-ode/wiki/Docker-management).
-- Users interested in Kafka may find more guidance and configuration options [here](docker/kafka/README.md).
+| Setting | Default | Purpose |
+| --- | --- | --- |
+| `CM_STREAMS_CONFIG_NUM_STREAM_THREADS` | `4` | Default number of stream workers per standalone topology per instance. |
+| `CM_INTERSECTION_EVENT_NUM_STREAM_THREADS` | `10` | Worker count per instance for `intersectionEvent` in the bundled override. |
+| `streams.config.topologies` | `intersectionEvent` override | Overrides worker counts for named Conflict Monitor topologies. |
+| `CM_STREAMS_CONFIG_STATE_DIR` | `/var/lib/ode/kafka-streams` on Linux, `C:/temp/ode` on Windows, Kafka Streams default elsewhere | Local state directory. Give each application instance its own writable directory. |
+| `CM_STREAMS_CONFIG_CLEANUP_ON_STOP` | `false` | Set to `true` to delete local state on graceful shutdown. The next start may need to restore the state from Kafka. |
 
-**Configuration:**
+Reusing local state after container replacement requires persistent storage. Docker Compose mounts a separate
+named volume for each Conflict Monitor service at `CM_STREAMS_CONFIG_STATE_DIR`. Keep cleanup disabled to
+reuse the state. `docker compose down` keeps the volumes, and `docker compose down --volumes` removes them.
 
-The JPO-ConflictMonitor configuration is customized through the environment variables provided to Docker when Docker-Compose runs the Docker built JPO-ConflictMonitor image. This provides basic configuration on kafka items such as the kafka broker location. Individual process modules can be configured by modifing the properties files in the resource folder before building the docker image.
+These settings configure Kafka Streams' `num.stream.threads`. **A positive count for a listed topology takes precedence over the shared default.**
+To use four workers for `intersectionEvent`, set `CM_INTERSECTION_EVENT_NUM_STREAM_THREADS=4`.
+To customize other topologies, edit the list in [application.yaml](jpo-conflictmonitor/src/main/resources/application.yaml)
+or supply a complete override list in external configuration.
 
-**Important!**
-You must rename `sample.env` to `.env` for Docker to automatically read the file. A `.env` file is also required in [jpo-utils](jpo-utils/sample.env). Do not push this file to source control.
+```yaml
+streams:
+  config:
+    topologies:
+      - topology: intersectionEvent
+        threads: 4
+```
 
-**Batch Processing Configuration:**
+For containers, mount the YAML at `/etc/conflictmonitor/streams-overrides.yaml` and set
+`SPRING_CONFIG_ADDITIONAL_LOCATION=file:/etc/conflictmonitor/streams-overrides.yaml`.
+[Spring Boot external configuration](https://docs.spring.io/spring-boot/reference/features/external-config.html)
 
-The `jpo-conflictmonitor-batch-processing` subproject (see [Usage Example](#usage-example)) is configured separately, via its own `application.yaml` and a `CM_ATSPM_CLIENT_*`/`CM_DATABASE_NAME`/etc. block appended to the root `sample.env`/`.env`. See the [batch processing README](jpo-conflictmonitor-batch-processing/README.md#configuration) for the full list of settings, including ATSPM connection credentials and the per-route/per-signal phase mapping configuration.
+#### RocksDB
+
+| Environment variable | Default | Purpose |
+| --- | --- | --- |
+| `ROCKSDB_TOTAL_OFF_HEAP_MEMORY` | 128 MiB | Shared block cache capacity in bytes. |
+| `ROCKSDB_INDEX_FILTER_BLOCK_RATIO` | `0.1` | Fraction of the block cache reserved for high-priority index and filter blocks. |
+| `ROCKSDB_TOTAL_MEMTABLE_MEMORY` | 64 MiB | Shared write-buffer budget in bytes, accounted for within the block cache. |
+| `ROCKSDB_BLOCK_SIZE` | 4 KiB | Data block size in bytes. |
+| `ROCKSDB_N_MEMTABLES` | `2` | Maximum number of write buffers per column family. |
+| `ROCKSDB_MEMTABLE_SIZE` | 16 MiB | Size of an individual write buffer in bytes. |
+| `ROCKSDB_MAX_MANIFEST_FILE_SIZE` | 16 MiB | Metadata rotation threshold in bytes. Set to `0` to use the RocksDB default. Rotation preserves Kafka Streams state retention. |
+
+RocksDB preallocates 64 KiB per manifest to reduce disk usage across local stores.
+
+#### Deployment guides
+
+Docker builds on corporate networks may encounter DNS resolution failures. The `jpo-utils` submodule provides
+shared services including Kafka, Kafka Connect, and MongoDB.
+
+| Topic | Guide |
+| --- | --- |
+| Docker | [Docker setup](docker.md), [Docker on Windows](https://github.com/usdot-jpo-ode/jpo-ode/wiki/Docker-management) |
+| Kafka | [Local Kafka configuration](docker/kafka/README.md), [ODE Kafka guide](https://github.com/usdot-jpo-ode/jpo-ode/blob/dev/kafka.md) |
+| Companion projects | [GeoJSON Converter](https://raw.githubusercontent.com/usdot-jpo-ode/jpo-geojsonconverter/develop/README.md), [JPO Utils](https://github.com/usdot-jpo-ode/jpo-utils) |
+| Batch processing | [Batch processing configuration](jpo-conflictmonitor-batch-processing/README.md#configuration) and [usage example](#usage-example). This subproject uses its own `application.yaml` and environment variables, including the `CM_ATSPM_CLIENT_*` and `CM_DATABASE_NAME` settings in the root `sample.env`. |
 
 [Back to top](#toc)
 
