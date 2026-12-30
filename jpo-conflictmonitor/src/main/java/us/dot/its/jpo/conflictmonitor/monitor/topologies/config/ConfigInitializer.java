@@ -161,6 +161,11 @@ public class ConfigInitializer {
         config.setKey(updatable.key());
         config.setUnits(updatable.units());
         config.setUpdateType(updatable.updateType());
+        // Keep the deserializers' allow-list in sync with the types created here.
+        if (!ConfigValueTypes.isAllowed(actualType)) {
+            throw new IllegalStateException(String.format(
+                    "Config type %s for key %s is missing from ConfigValueTypes", actualType.getName(), updatable.key()));
+        }
         config.setType(actualType.getName());
     }
 

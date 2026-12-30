@@ -9,6 +9,7 @@ import tools.jackson.databind.JavaType;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ValueDeserializer;
 import tools.jackson.databind.json.JsonMapper;
+import us.dot.its.jpo.conflictmonitor.monitor.models.config.ConfigValueTypes;
 import us.dot.its.jpo.geojsonconverter.DateJsonMapper;
 
 /**
@@ -35,9 +36,10 @@ public class GenericJsonStringDeserializer<T> extends ValueDeserializer<T> {
             String type = node.get("type").asString();
             Class<?> nestedClass = null;
             try {
-                nestedClass = Class.forName(type);
-            } catch (ClassNotFoundException e) {
-                throw DatabindException.from(jsonParser, String.format("Class not found for type: %s", type), e);
+                // Only allow-listed config types; never Class.forName on untrusted input.
+                nestedClass = ConfigValueTypes.resolve(type);
+            } catch (IllegalArgumentException e) {
+                throw DatabindException.from(jsonParser, e.getMessage(), e);
             }
             JavaType javaType = mapper.getTypeFactory().constructParametricType(genericClass, nestedClass);
             return (T)mapper.treeToValue(node, javaType);

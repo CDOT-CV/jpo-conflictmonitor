@@ -12,16 +12,19 @@ import org.springframework.boot.autoconfigure.context.ConfigurationPropertiesAut
 import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
-import org.springframework.kafka.test.context.EmbeddedKafka;
+import org.springframework.kafka.core.KafkaAdmin;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
 
 @SpringBootTest(properties = "CM_STREAMS_CONFIG_STATE_DIR=")
 @ActiveProfiles("test")
-@EmbeddedKafka(partitions = 1, brokerProperties = { "listeners=PLAINTEXT://localhost:9092", "port=9092"})
 @DirtiesContext
 public class KafkaConfigurationTest {
+
+    @MockitoBean(name = "createKafkaTopics")
+    private KafkaAdmin.NewTopics createKafkaTopics;
 
     @Autowired
     private KafkaConfiguration kafkaConfig;

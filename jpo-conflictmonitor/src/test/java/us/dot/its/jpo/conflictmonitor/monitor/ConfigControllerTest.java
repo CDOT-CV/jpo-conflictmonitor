@@ -27,6 +27,8 @@ import java.util.Optional;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -185,6 +187,25 @@ public class ConfigControllerTest {
                 .andExpect(content().string(containsString(config.getIntersectionKey())))
                 .andExpect(content().string(containsString(ConfigUpdateResult.Result.UPDATED.toString())));
 
+    }
+
+    @Test
+    public void testSaveIntersectionConfig_DisallowedType() throws Exception {
+
+        final String key = ConfigTestUtils.key;
+        final int region = ConfigTestUtils.regionId;
+        final int intersectionId = ConfigTestUtils.intersectionId;
+        final var config = ConfigTestUtils.getIntersectionConfig();
+        config.setType("java.lang.Runtime");
+
+        mockMvc.perform(
+                    post("/config/intersection/{region}/{intersectionId}/{key}", region, intersectionId, key)
+                        .content(config.toString())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .accept(MediaType.APPLICATION_JSON)
+                ).andExpect(status().isBadRequest());
+
+        verify(configTopology, never()).updateIntersectionConfig(any());
     }
 
     @Test

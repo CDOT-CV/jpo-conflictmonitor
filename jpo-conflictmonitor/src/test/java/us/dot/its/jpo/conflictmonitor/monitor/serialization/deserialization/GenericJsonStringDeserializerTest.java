@@ -1,7 +1,6 @@
 package us.dot.its.jpo.conflictmonitor.monitor.serialization.deserialization;
 
 import tools.jackson.core.JacksonException;
-import tools.jackson.databind.DatabindException;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.module.SimpleModule;
 import lombok.extern.slf4j.Slf4j;
@@ -12,10 +11,11 @@ import us.dot.its.jpo.conflictmonitor.monitor.models.config.DefaultConfig;
 import us.dot.its.jpo.conflictmonitor.monitor.models.config.UnitsEnum;
 import us.dot.its.jpo.conflictmonitor.monitor.models.config.UpdateType;
 
+import java.time.temporal.ChronoUnit;
+
 import static org.hamcrest.MatcherAssert.assertThat;
-import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
-import static org.hamcrest.Matchers.instanceOf;
+import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -50,15 +50,29 @@ public class GenericJsonStringDeserializerTest
     }
 
     @Test
+    public void testDeserialize_DisallowedTypeIsNotLoaded() {
+        String configString = getConfig("{}", GadgetProbe.Target.class.getName());
+        assertThrows(JacksonException.class, () -> createMapper().readValue(configString, DefaultConfig.class));
+        assertThat("static initializer ran", GadgetProbe.INITIALIZED.get(), is(false));
+    }
+
+    @Test
     public void testDeserialize_UnknownType() {
-        GenericJsonStringDeserializer<DefaultConfig<?>> deserializer
-                = new GenericJsonStringDeserializer<>(DefaultConfig.class);
+        String configString = getConfig(1, "does.not.Exist");
+        assertThrows(JacksonException.class, () -> createMapper().readValue(configString, DefaultConfig.class));
+    }
+
+    @Test
+    public void testDeserialize_AllowedCustomType() {
+        String configString = getConfig("\"SECONDS\"", ChronoUnit.class.getName());
+        DefaultConfig<?> config = createMapper().readValue(configString, DefaultConfig.class);
+        assertThat(config, notNullValue());
+        assertThat("value", config.getValue(), equalTo(ChronoUnit.SECONDS));
+    }
+
+    private static JsonMapper createMapper() {
         var module = new SimpleModule();
-        module.addDeserializer(DefaultConfig.class, deserializer);
-        var mapper = JsonMapper.builder().addModule(module).build();
-        final String configString = getConfig(10, "no.such.Class");
-        var ex = assertThrows(DatabindException.class, () -> mapper.readValue(configString, DefaultConfig.class));
-        assertThat("message", ex.getMessage(), containsString("Class not found for type: no.such.Class"));
-        assertThat("cause", ex.getCause(), instanceOf(ClassNotFoundException.class));
+        module.addDeserializer(DefaultConfig.class, new GenericJsonStringDeserializer<DefaultConfig<?>>(DefaultConfig.class));
+        return JsonMapper.builder().addModule(module).build();
     }
 }

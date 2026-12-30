@@ -1,4 +1,6 @@
-FROM maven:3.8-eclipse-temurin-21-alpine AS builder
+# Base image tags pin the non-breaking version line (Maven 3.10, Java 21, OS release) so
+# rebuilds pick up patch releases and security fixes without breaking upgrades.
+FROM maven:3.10-eclipse-temurin-21-alpine AS builder
 
 WORKDIR /home
 
@@ -22,7 +24,7 @@ RUN mvn -s settings.xml dependency:resolve
 COPY ./jpo-conflictmonitor/src ./src
 RUN mvn -s settings.xml install -DskipTests
 
-FROM amazoncorretto:21-al2
+FROM amazoncorretto:21-al2023
 
 WORKDIR /home
 
@@ -34,8 +36,10 @@ COPY --from=builder /home/jpo-conflictmonitor/target/jpo-conflictmonitor.jar /ho
 
 # Use jemalloc for RocksDB per Confluent recommendation:
 # https://docs.confluent.io/platform/current/streams/developer-guide/memory-mgmt.html#rocksdb
-RUN amazon-linux-extras install -y epel && \
-     yum install -y jemalloc-devel
+# Upgrade to the latest Amazon Linux 2023 release to pick up OS security fixes.
+RUN dnf upgrade -y --releasever=latest && \
+     dnf install -y --releasever=latest jemalloc-devel && \
+     dnf clean all
 ENV LD_PRELOAD="/usr/lib64/libjemalloc.so"
 
 # Entrypoint for prod: JMX not exposed.
